@@ -135,6 +135,7 @@ class FloatingOverlayService : Service() {
     private var callEnded: Boolean = false
     private var idlePollsWithoutCall: Int = 0
     private var lastUsageEventTs: Long = 0L
+    private var isUserOnCallUi: Boolean = true
     private val registeredCallbacks = mutableListOf<Pair<TelephonyManager, Any>>()
 
     private val hideRunnable = Runnable {
@@ -213,6 +214,7 @@ class FloatingOverlayService : Service() {
         hasSeenActiveCall = false
         callEnded = false
         idlePollsWithoutCall = 0
+        isUserOnCallUi = if (isTest) true else detectInitialOnCallUi()
 
         handler.removeCallbacks(hideRunnable)
         stopCallMonitoring()
@@ -228,6 +230,7 @@ class FloatingOverlayService : Service() {
             expandedAt = SystemClock.elapsedRealtime()
             lastOutsideTapAt = 0L
             lastUsageEventTs = System.currentTimeMillis()
+            updateHintText()
         }
         renderInfo(instant, isOutgoing)
 
@@ -331,8 +334,7 @@ class FloatingOverlayService : Service() {
     }
 
     private fun checkLeftCallUiAndCollapse() {
-        if (isCollapsed || !hasUsageStatsPermission(this)) return
-        if ((SystemClock.elapsedRealtime() - expandedAt) < 500L) return
+        if (!hasUsageStatsPermission(this)) return
         val usm = getSystemService(UsageStatsManager::class.java) ?: return
         val now = System.currentTimeMillis()
         val start = if (lastUsageEventTs > 0L) lastUsageEventTs else (now - 1500L)
@@ -353,21 +355,88 @@ class FloatingOverlayService : Service() {
             if (latestTs > lastUsageEventTs) {
                 lastUsageEventTs = latestTs
             }
-            if (latestResumedPkg != null && !isCallOrSystemUiPackage(latestResumedPkg)) {
-                collapseToBubble()
+            if (latestResumedPkg != null && !isTransientSystemPackage(latestResumedPkg)) {
+                val nowOnCallUi = isCallUiPackage(latestResumedPkg)
+                isUserOnCallUi = nowOnCallUi
+                if (!nowOnCallUi && !isCollapsed && (SystemClock.elapsedRealtime() - expandedAt) >= 500L) {
+                    collapseToBubble()
+                } else if (!isCollapsed) {
+                    updateHintText()
+                }
             }
         } catch (_: Exception) {
         }
     }
 
-    private fun isCallOrSystemUiPackage(pkg: String): Boolean {
+    private fun detectInitialOnCallUi(): Boolean {
+        if (!hasUsageStatsPermission(this)) return true
+        val usm = getSystemService(UsageStatsManager::class.java) ?: return true
+        val now = System.currentTimeMillis()
+        return try {
+            val events = usm.queryEvents(now - 300_000L, now)
+            val event = UsageEvents.Event()
+            var latestPkg: String? = null
+            while (events.hasNextEvent()) {
+                events.getNextEvent(event)
+                if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED &&
+                    !isTransientSystemPackage(event.packageName)
+                ) {
+                    latestPkg = event.packageName
+                }
+            }
+            if (latestPkg == null) true else isCallUiPackage(latestPkg)
+        } catch (_: Exception) {
+            true
+        }
+    }
+
+    private fun isTransientSystemPackage(pkg: String): Boolean {
         val lower = pkg.lowercase(java.util.Locale.US)
-        if (lower == packageName.lowercase(java.util.Locale.US)) return true
-        if (lower == "com.android.systemui" || lower == "com.samsung.android.app.aodservice") return true
+        return lower == packageName.lowercase(java.util.Locale.US) ||
+            lower == "com.android.systemui" ||
+            lower == "com.samsung.android.app.aodservice"
+    }
+
+    private fun isCallUiPackage(pkg: String): Boolean {
+        val lower = pkg.lowercase(java.util.Locale.US)
         return lower.contains("incallui") ||
             lower.contains("dialer") ||
             lower.contains("telecom") ||
             lower == "com.samsung.android.app.contacts"
+    }
+
+    private fun openInCallScreen() {
+        var opened = false
+        if (ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.READ_PHONE_STATE
+            ) == PackageManager.PERMISSION_GRANTED
+        ) {
+            try {
+                val telecom = getSystemService(TelecomManager::class.java)
+                if (telecom != null && telecom.isInCall) {
+                    telecom.showInCallScreen(false)
+                    opened = true
+                }
+            } catch (_: Exception) {
+            }
+        }
+        if (opened) {
+            isUserOnCallUi = true
+            lastUsageEventTs = System.currentTimeMillis()
+            expandedAt = SystemClock.elapsedRealtime()
+            lastOutsideTapAt = 0L
+            updateHintText()
+        }
+    }
+
+    private fun updateHintText() {
+        val tvHint = overlayView?.findViewById<TextView>(R.id.tvOverlayHint) ?: return
+        tvHint.text = when {
+            currentIsTest -> "双击卡片外缩为浮窗球 · 按住可上下拖动"
+            !isUserOnCallUi -> "轻点卡片返回通话 · 点卡片外缩为浮窗球"
+            else -> "双击卡片外缩为浮窗球 · 按住可上下拖动"
+        }
     }
 
     private fun isCallCurrentlyActive(): Boolean {
@@ -463,20 +532,26 @@ class FloatingOverlayService : Service() {
             y = savedY
         }
 
-        // Double-tap outside the expanded card -> collapse into floating bubble
-        // (avoids accidental collapse on single tap like speakerphone / mute / keypad)
+        // Outside-tap collapse:
+        // - Outside call UI (e.g. expanded over Home/WeChat): single tap anywhere outside collapses immediately
+        // - Inside call UI (or test preview): require double-tap outside so tapping speakerphone/mute won't collapse
         view.setOnTouchListener { _, event ->
             if (event.action == MotionEvent.ACTION_OUTSIDE &&
                 !isCollapsed &&
                 (SystemClock.elapsedRealtime() - expandedAt) > 280L
             ) {
-                val now = SystemClock.elapsedRealtime()
-                val delta = now - lastOutsideTapAt
-                if (lastOutsideTapAt > 0L && delta in 40L..420L) {
+                if (!currentIsTest && !isUserOnCallUi) {
                     lastOutsideTapAt = 0L
                     collapseToBubble()
                 } else {
-                    lastOutsideTapAt = now
+                    val now = SystemClock.elapsedRealtime()
+                    val delta = now - lastOutsideTapAt
+                    if (lastOutsideTapAt > 0L && delta in 40L..420L) {
+                        lastOutsideTapAt = 0L
+                        collapseToBubble()
+                    } else {
+                        lastOutsideTapAt = now
+                    }
                 }
                 true
             } else {
@@ -523,6 +598,8 @@ class FloatingOverlayService : Service() {
                 MotionEvent.ACTION_UP -> {
                     if (cardMoved) {
                         prefs.edit().putInt(KEY_Y, params.y).apply()
+                    } else if (!currentIsTest && isCallCurrentlyActive()) {
+                        openInCallScreen()
                     }
                     true
                 }
@@ -648,10 +725,14 @@ class FloatingOverlayService : Service() {
         expandedAt = SystemClock.elapsedRealtime()
         lastOutsideTapAt = 0L
         lastUsageEventTs = System.currentTimeMillis()
+        if (!currentIsTest) {
+            isUserOnCallUi = detectInitialOnCallUi()
+        }
         val overlayRoot = view.findViewById<LinearLayout>(R.id.overlayRoot)
         val bubbleRoot = view.findViewById<LinearLayout>(R.id.bubbleRoot)
         bubbleRoot.visibility = View.GONE
         overlayRoot.visibility = View.VISIBLE
+        updateHintText()
 
         val prefs = getSharedPreferences(PREF_UI, MODE_PRIVATE)
         val savedY = prefs.getInt(KEY_Y, 260)
