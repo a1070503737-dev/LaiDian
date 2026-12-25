@@ -17,6 +17,8 @@ object OnlineTagLookup {
     private const val PREF_CACHE = "online_tag_cache"
     private const val PREF_HISTORY = "call_history"
     private const val CACHE_TTL_MS = 7L * 24 * 60 * 60 * 1000
+    private const val CACHE_SCHEMA_VERSION = 2
+    private const val KEY_CACHE_SCHEMA = "_cache_schema_ver"
 
     fun saveCustomNote(context: Context, rawNumber: String, note: String) {
         val clean = PhoneGeoLookup.normalizeNumber(rawNumber)
@@ -298,54 +300,64 @@ object OnlineTagLookup {
     }
 
     private fun extractCallerTag(clean: String, text: String): String? {
-        // Pattern 1: Explicit marked-as count, e.g. "被123人标记为推销" or "标记为：骚扰电话"
-        val explicitRegexes = listOf(
-            Regex("""被\s*(\d+)\s*(?:位|名|个)?(?:用户|网友|人)?标记为[“"：:\s]*([\u4e00-\u9fa5A-Za-z0-9/]{2,14})"""),
-            Regex("""号码标记[：:\s]*([\u4e00-\u9fa5A-Za-z0-9/]{2,14})"""),
-            Regex("""标记为[“"：:\s]*(诈骗电话|骚扰电话|广告推销|推销电话|房产中介|保险理财|贷款推销|金融贷款|快递送餐|快递外卖|外卖送餐|响一声|疑似诈骗|疑似骚扰)"""),
-            Regex("""(?:来自|认证为|属于)[：:\s]*([\u4e00-\u9fa5]{2,12}(?:快递|速运|物流|外卖|银行|客服|保险|证券|有限公司|科技))""")
-        )
-        for (rx in explicitRegexes) {
-            val m = rx.find(text)
-            if (m != null) {
-                return if (m.groupValues.size >= 3 && m.groupValues[1].all { it.isDigit() }) {
-                    "${m.groupValues[2]}（${m.groupValues[1]}人标记）"
-                } else {
-                    m.groupValues[1].trim()
+        // Build formatted variants of the number so we only inspect snippets that actually mention this exact number
+        val formattedDash = if (clean.length == 11 && clean.startsWith("1")) {
+            "${clean.substring(0, 3)}-${clean.substring(3, 7)}-${clean.substring(7)}"
+        } else clean
+        val formattedSpace = if (clean.length == 11 && clean.startsWith("1")) {
+            "${clean.substring(0, 3)} ${clean.substring(3, 7)} ${clean.substring(7)}"
+        } else clean
+
+        // Collect all occurrences of the exact number in the page (skip first hit if it's just the search box header)
+        val windows = ArrayList<String>()
+        val searchTokens = listOf(clean, formattedDash, formattedSpace).distinct()
+        for (token in searchTokens) {
+            var pos = text.indexOf(token)
+            var hitIndex = 0
+            while (pos >= 0 && windows.size < 8) {
+                // Skip very early page header/search input echo (first 120 chars) when another hit exists
+                if (pos > 80 || hitIndex > 0) {
+                    val start = maxOf(0, pos - 40)
+                    val end = minOf(text.length, pos + token.length + 140)
+                    windows.add(text.substring(start, end))
                 }
+                hitIndex++
+                pos = text.indexOf(token, pos + token.length)
             }
         }
+        // If the exact phone number doesn't even appear in search results, never guess!
+        if (windows.isEmpty()) return null
 
-        // Pattern 2: High-confidence keyword frequency near the number itself
-        val idx = text.indexOf(clean)
-        val window = if (idx >= 0) {
-            text.substring(maxOf(0, idx - 60), minOf(text.length, idx + 400))
-        } else {
-            text.take(1500)
-        }
-
-        val orderedKeywords = listOf(
-            "诈骗电话" to "疑似诈骗电话",
-            "疑似诈骗" to "疑似诈骗电话",
-            "骚扰电话" to "疑似骚扰电话",
-            "广告推销" to "疑似广告推销",
-            "房产中介" to "疑似房产中介",
-            "保险推销" to "疑似保险推销",
-            "贷款推销" to "疑似贷款推销",
-            "催收" to "疑似催收电话",
-            "外卖" to "外卖送餐",
-            "顺丰" to "顺丰快递",
-            "京东物流" to "京东物流",
-            "中通" to "中通快递",
-            "圆通" to "圆通速递",
-            "申通" to "申通快递",
-            "韵达" to "韵达快递",
-            "极兔" to "极兔速递",
-            "快递" to "快递派送",
-            "客服" to "企业客服电话"
+        val strictPatterns = listOf(
+            // Pattern A: Crowd-sourced explicit count (Sogou / 360 / DianhuaBang / Tencent)
+            Regex("""被\s*(\d{1,6})\s*(?:位|名|个)?(?:用户|网友|人)?标记为[“"：:\s]*([\u4e00-\u9fa5A-Za-z0-9/]{2,14})"""),
+            // Pattern B: Provider name directly paired with explicit tag
+            Regex("""(?:搜狗号码通|360手机卫士|腾讯手机管家|电话邦|泰迪熊|百度手机卫士)[^。！？\n]{0,20}?(诈骗电话|骚扰电话|广告推销|推销电话|房产中介|保险理财|贷款推销|金融贷款|快递送餐|快递外卖|外卖送餐|响一声|疑似诈骗|疑似骚扰|[\u4e00-\u9fa5]{2,10}(?:快递|速运|物流|外卖|银行|保险|有限公司))"""),
+            // Pattern C: Explicit "标记为 / 号码标记" label right next to this number
+            Regex("""(?:号码标记|标记为|标注为)[“"：:\s]*(诈骗电话|骚扰电话|广告推销|推销电话|房产中介|保险理财|贷款推销|金融贷款|快递送餐|快递外卖|外卖送餐|响一声|疑似诈骗|疑似骚扰|[\u4e00-\u9fa5]{2,10}(?:快递|速运|物流|外卖|银行|保险|有限公司))""")
         )
-        for ((kw, label) in orderedKeywords) {
-            if (window.contains(kw)) return label
+
+        val boilerplateBlacklist = listOf(
+            "查询", "怎么", "如何", "取消", "申诉", "免费", "工具", "平台", "大全", "示例", "说明"
+        )
+
+        for (win in windows) {
+            for (rx in strictPatterns) {
+                val m = rx.find(win) ?: continue
+                val candidate = if (m.groupValues.size >= 3 && m.groupValues[1].all { it.isDigit() }) {
+                    val count = m.groupValues[1].toIntOrNull() ?: 0
+                    val label = m.groupValues[2].trim()
+                    if (count <= 0 || label.length < 2) continue
+                    if (boilerplateBlacklist.any { label.contains(it) }) continue
+                    "$label（${count}人标记）"
+                } else {
+                    val label = m.groupValues[1].trim()
+                    if (label.length < 2) continue
+                    if (boilerplateBlacklist.any { label.contains(it) }) continue
+                    label
+                }
+                return candidate
+            }
         }
         return null
     }
@@ -359,7 +371,15 @@ object OnlineTagLookup {
         }
     }
 
+    private fun ensureCacheSchema(context: Context) {
+        val prefs = context.getSharedPreferences(PREF_CACHE, Context.MODE_PRIVATE)
+        if (prefs.getInt(KEY_CACHE_SCHEMA, 0) < CACHE_SCHEMA_VERSION) {
+            prefs.edit().clear().putInt(KEY_CACHE_SCHEMA, CACHE_SCHEMA_VERSION).apply()
+        }
+    }
+
     private fun getCachedTag(context: Context, clean: String): Pair<String, String>? {
+        ensureCacheSchema(context)
         val raw = context.getSharedPreferences(PREF_CACHE, Context.MODE_PRIVATE).getString(clean, null) ?: return null
         val parts = raw.split("||")
         if (parts.size != 3) return null
@@ -369,6 +389,7 @@ object OnlineTagLookup {
     }
 
     private fun putCachedTag(context: Context, clean: String, tag: String, src: String) {
+        ensureCacheSchema(context)
         context.getSharedPreferences(PREF_CACHE, Context.MODE_PRIVATE)
             .edit()
             .putString(clean, "${System.currentTimeMillis()}||$tag||$src")
