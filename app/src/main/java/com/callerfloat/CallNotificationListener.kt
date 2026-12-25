@@ -26,6 +26,10 @@ class CallNotificationListener : NotificationListenerService() {
         var lastCallNotifSummary: String = ""
             private set
 
+        @Volatile
+        var lastCallActionsSummary: String = ""
+            private set
+
         private val DIALING_STATUS_KEYWORDS = listOf(
             "正在拨号", "拨号中", "正在呼叫", "呼叫中", "正在拨出", "拨出中",
             "等待接听", "响铃中", "振铃中", "来电中",
@@ -105,8 +109,16 @@ class CallNotificationListener : NotificationListenerService() {
             }
             for (sbn in list) {
                 if (!isCellularCallNotification(sbn)) continue
-                val actions = sbn.notification?.actions ?: continue
-                for (act in actions) {
+                val n = sbn.notification ?: continue
+                val actionList = ArrayList<Notification.Action>()
+                n.actions?.let { actionList.addAll(it) }
+                try {
+                    val wearable = Notification.WearableExtender(n)
+                    actionList.addAll(wearable.actions)
+                } catch (_: Exception) {
+                }
+                lastCallActionsSummary = actionList.joinToString(" | ") { it.title?.toString().orEmpty() }
+                for (act in actionList) {
                     val title = act.title?.toString()?.lowercase(Locale.CHINA).orEmpty()
                     if (keywords.any { title.contains(it) }) {
                         return try {
@@ -162,8 +174,10 @@ class CallNotificationListener : NotificationListenerService() {
 
             // Inspect Samsung One UI custom RemoteViews (often hosts the live Chronometer or 00:01 TextView)
             val rvInfo = inspectRemoteViews(context, n)
+            val actsText = n.actions?.joinToString(",") { it.title?.toString().orEmpty() }.orEmpty()
+            if (actsText.isNotEmpty()) lastCallActionsSummary = actsText
             lastCallNotifSummary =
-                "${sbn.packageName} | chrono=$showChronometer | text='$text' | rvChrono=${rvInfo.chronometerBase > 0} | rv='${rvInfo.texts.take(3).joinToString(",")}'"
+                "${sbn.packageName} | chrono=$showChronometer | text='$text' | acts=[$actsText] | rvChrono=${rvInfo.chronometerBase > 0} | rv='${rvInfo.texts.take(3).joinToString(",")}'"
 
             val rvAllLower = rvInfo.texts.joinToString(" ").lowercase(Locale.CHINA)
             val isExplicitlyDialing = DIALING_STATUS_KEYWORDS.any { kw ->

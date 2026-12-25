@@ -93,6 +93,19 @@ class MainActivity : AppCompatActivity() {
         }
 
         tvPermStatus = findViewById(R.id.tvPermStatus)
+        tvPermStatus.setOnLongClickListener {
+            val diag = buildString {
+                appendLine("通知监听绑定：${CallNotificationListener.isBound()}")
+                appendLine("最近通话通知：${CallNotificationListener.lastCallNotifSummary.ifBlank { "无记录" }}")
+                append("通知按钮列表：${CallNotificationListener.lastCallActionsSummary.ifBlank { "无记录" }}")
+            }
+            AlertDialog.Builder(this)
+                .setTitle("通话通知诊断信息")
+                .setMessage(diag)
+                .setPositiveButton("确定", null)
+                .show()
+            true
+        }
         tvDbStatus = findViewById(R.id.tvDbStatus)
         tvHistory = findViewById(R.id.tvHistory)
         tvVersion = findViewById(R.id.tvVersion)

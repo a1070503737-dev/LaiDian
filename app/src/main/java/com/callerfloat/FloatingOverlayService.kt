@@ -1050,7 +1050,7 @@ class FloatingOverlayService : Service() {
         (btnAnswer.background?.mutate() as? GradientDrawable)?.setColor(Color.parseColor("#16A34A"))
 
         btnMute.visibility = if (showAnswer) View.GONE else View.VISIBLE
-        btnSpeaker.visibility = View.VISIBLE
+        btnSpeaker.visibility = if (showAnswer) View.GONE else View.VISIBLE
 
         btnHangup.text = if (showAnswer) "拒接" else "挂断"
         (btnHangup.background?.mutate() as? GradientDrawable)?.setColor(Color.parseColor("#DC2626"))
@@ -1091,12 +1091,11 @@ class FloatingOverlayService : Service() {
     private fun isSpeakerActive(am: AudioManager?): Boolean {
         if (am == null) return false
         return try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val dev = am.communicationDevice
-                if (dev != null) return dev.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
-            }
+            val api31Speaker = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                am.communicationDevice?.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+            } else false
             @Suppress("DEPRECATION")
-            am.isSpeakerphoneOn
+            api31Speaker || am.isSpeakerphoneOn
         } catch (_: Exception) {
             false
         }
@@ -1166,13 +1165,23 @@ class FloatingOverlayService : Service() {
             updateAudioButtonsState()
             return
         }
-        val am = getSystemService(AudioManager::class.java) ?: return
-        try {
-            am.isMicrophoneMute = !am.isMicrophoneMute
-        } catch (_: Exception) {
-            CallNotificationListener.triggerCallNotificationAction(listOf("静音", "mute"))
+        // 1. Primary: trigger Samsung InCallUI's native notification mute action
+        val triggeredByNotif = CallNotificationListener.triggerCallNotificationAction(
+            listOf("静音", "取消静音", "麦克风", "mute", "unmute")
+        )
+        // 2. Fallback: AudioManager microphone mute
+        if (!triggeredByNotif) {
+            val am = getSystemService(AudioManager::class.java)
+            try {
+                if (am != null) {
+                    am.isMicrophoneMute = !am.isMicrophoneMute
+                }
+            } catch (_: Exception) {
+            }
         }
         updateAudioButtonsState()
+        handler.postDelayed({ updateAudioButtonsState() }, 250L)
+        handler.postDelayed({ updateAudioButtonsState() }, 550L)
     }
 
     private fun handleSpeakerClick() {
@@ -1181,28 +1190,48 @@ class FloatingOverlayService : Service() {
             updateAudioButtonsState()
             return
         }
-        val am = getSystemService(AudioManager::class.java) ?: return
-        val nextSpeaker = !isSpeakerActive(am)
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (nextSpeaker) {
-                    val speaker = am.availableCommunicationDevices
-                        .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
-                    if (speaker != null) {
-                        am.setCommunicationDevice(speaker)
+        // 1. Primary: trigger Samsung InCallUI's native notification Speaker / 扬声器 / 免提 action
+        // (On Android 12+, Telecom/InCallUI owns cellular call audio routing, so AudioManager alone is ignored)
+        val triggeredByNotif = CallNotificationListener.triggerCallNotificationAction(
+            listOf("扬声器", "免提", "外放", "扩音", "听筒", "speaker", "earpiece", "audio")
+        )
+
+        var audioApiOk = false
+        if (!triggeredByNotif) {
+            val am = getSystemService(AudioManager::class.java)
+            if (am != null) {
+                val nextSpeaker = !isSpeakerActive(am)
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        audioApiOk = if (nextSpeaker) {
+                            val speaker = am.availableCommunicationDevices
+                                .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+                            if (speaker != null) am.setCommunicationDevice(speaker) else false
+                        } else {
+                            am.clearCommunicationDevice()
+                            true
+                        }
                     }
-                } else {
-                    am.clearCommunicationDevice()
+                    @Suppress("DEPRECATION")
+                    am.isSpeakerphoneOn = nextSpeaker
+                } catch (_: Exception) {
                 }
             }
-            @Suppress("DEPRECATION")
-            am.isSpeakerphoneOn = nextSpeaker
-        } catch (_: Exception) {
-            CallNotificationListener.triggerCallNotificationAction(listOf("免提", "扬声器", "speaker"))
         }
-        // Re-check slightly later after audio routing settles
+
+        if (!triggeredByNotif && !audioApiOk) {
+            if (!CallNotificationListener.isPermissionGranted(this)) {
+                Toast.makeText(this, "请先在首页开启「去电精确计时权限（通知读取）」以控制免提", Toast.LENGTH_LONG).show()
+            } else {
+                // Jump straight to Samsung call screen so user can toggle speaker in 1 tap
+                openInCallScreen()
+            }
+        }
+
+        // Re-sync button highlight after Telecom audio routing settles
         updateAudioButtonsState()
-        handler.postDelayed({ updateAudioButtonsState() }, 220L)
+        handler.postDelayed({ updateAudioButtonsState() }, 250L)
+        handler.postDelayed({ updateAudioButtonsState() }, 600L)
     }
 
     private data class StatusStyle(
