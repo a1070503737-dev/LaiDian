@@ -1,0 +1,281 @@
+package com.callerfloat
+
+import android.content.Context
+import android.net.Uri
+import android.provider.ContactsContract
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+object OnlineTagLookup {
+    private const val PREF_CUSTOM = "custom_notes"
+    private const val PREF_CACHE = "online_tag_cache"
+    private const val PREF_HISTORY = "call_history"
+    private const val CACHE_TTL_MS = 7L * 24 * 60 * 60 * 1000
+
+    fun saveCustomNote(context: Context, rawNumber: String, note: String) {
+        val clean = PhoneGeoLookup.normalizeNumber(rawNumber)
+        if (clean.isEmpty()) return
+        context.getSharedPreferences(PREF_CUSTOM, Context.MODE_PRIVATE)
+            .edit()
+            .putString(clean, note.trim())
+            .apply()
+    }
+
+    fun getCustomNote(context: Context, clean: String): String? {
+        val v = context.getSharedPreferences(PREF_CUSTOM, Context.MODE_PRIVATE)
+            .getString(clean, null)
+        return if (v.isNullOrBlank()) null else v
+    }
+
+    fun appendHistory(context: Context, info: CallerInfo, isOutgoing: Boolean = false) {
+        val prefs = context.getSharedPreferences(PREF_HISTORY, Context.MODE_PRIVATE)
+        val ts = SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(Date())
+        val dir = if (isOutgoing) "↗去电" else "↙来电"
+        val locPart = listOf(info.location, info.carrier).filter { it.isNotBlank() }.joinToString(" · ")
+        val tagPart = if (info.tag.isNotBlank()) " [${info.tag}]" else ""
+        val entry = "$ts $dir ${info.formattedNumber}  $locPart$tagPart"
+        val existing = prefs.getString("list", "").orEmpty()
+            .lines()
+            .filter { it.isNotBlank() }
+            .toMutableList()
+        existing.removeAll { it.contains(info.formattedNumber) && it.startsWith(ts.substring(0, 5)) }
+        existing.add(0, entry)
+        val trimmed = existing.take(20).joinToString("\n")
+        prefs.edit().putString("list", trimmed).apply()
+    }
+
+    fun getHistoryText(context: Context): String {
+        val raw = context.getSharedPreferences(PREF_HISTORY, Context.MODE_PRIVATE)
+            .getString("list", "").orEmpty()
+        return if (raw.isBlank()) "暂无记录（测试或来电后会自动显示在这里）" else raw
+    }
+
+    fun lookupContactName(context: Context, rawNumber: String): String? {
+        return try {
+            val uri = Uri.withAppendedPath(
+                ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
+                Uri.encode(rawNumber)
+            )
+            context.contentResolver.query(
+                uri,
+                arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Step 1: Instant offline lookup (<5ms) combining Custom Note -> Contacts -> phone.dat -> Cache.
+     */
+    fun lookupInstant(context: Context, rawNumber: String): CallerInfo {
+        val base = PhoneGeoLookup.lookupOffline(context, rawNumber)
+        val clean = base.rawNumber
+
+        // 1. User custom note takes top priority
+        getCustomNote(context, clean)?.let { note ->
+            val risk = classifyTextRisk(note, defaultRisk = RiskLevel.CUSTOM)
+            return base.copy(
+                tag = "备注：$note",
+                source = "自定义备注",
+                risk = risk,
+                isLoadingOnline = false
+            )
+        }
+
+        // 2. Local contact name
+        lookupContactName(context, rawNumber)?.let { name ->
+            return base.copy(
+                tag = "通讯录联系人：$name",
+                source = "本机通讯录",
+                risk = RiskLevel.CUSTOM,
+                isLoadingOnline = false
+            )
+        }
+
+        // 3. Built-in official yellow pages already matched
+        if (base.source == "内置官方黄页") {
+            return base.copy(isLoadingOnline = false)
+        }
+
+        // 4. Local online cache
+        getCachedTag(context, clean)?.let { (cachedTag, cachedSource) ->
+            val risk = classifyTextRisk(cachedTag, defaultRisk = base.risk)
+            return base.copy(
+                tag = cachedTag,
+                source = "$cachedSource (缓存)",
+                risk = risk,
+                isLoadingOnline = false
+            )
+        }
+
+        // Otherwise return offline geo immediately and mark online lookup pending
+        return base.copy(isLoadingOnline = true)
+    }
+
+    /**
+     * Step 2: Async live web lookup for spam / courier / delivery / company tags.
+     */
+    suspend fun enrichOnline(context: Context, instant: CallerInfo): CallerInfo = withContext(Dispatchers.IO) {
+        if (!instant.isLoadingOnline || instant.rawNumber.length < 5) {
+            return@withContext instant.copy(isLoadingOnline = false)
+        }
+        val clean = instant.rawNumber
+
+        val found = querySogouMobile(clean) ?: queryBingCn(clean)
+        if (found != null) {
+            val (tagText, srcName) = found
+            putCachedTag(context, clean, tagText, srcName)
+            val risk = classifyTextRisk(tagText, defaultRisk = instant.risk)
+            return@withContext instant.copy(
+                tag = tagText,
+                source = srcName,
+                risk = risk,
+                isLoadingOnline = false
+            )
+        }
+
+        return@withContext instant.copy(
+            tag = if (instant.tag.isNotBlank()) instant.tag else "暂未查到异常标记",
+            isLoadingOnline = false
+        )
+    }
+
+    private fun querySogouMobile(clean: String): Pair<String, String>? {
+        return try {
+            val url = "https://wap.sogou.com/web/searchList.jsp?keyword=${URLEncoder.encode(clean, "UTF-8")}"
+            val html = httpGet(url, 3500) ?: return null
+            if (html.contains("SourceVerifyCode") || html.length < 4000) return null
+            val text = stripHtml(html)
+            extractCallerTag(clean, text)?.let { it to "搜狗/电话邦" }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun queryBingCn(clean: String): Pair<String, String>? {
+        return try {
+            val url = "https://cn.bing.com/search?q=${URLEncoder.encode("$clean 电话 标记", "UTF-8")}"
+            val html = httpGet(url, 3500) ?: return null
+            val text = stripHtml(html)
+            extractCallerTag(clean, text)?.let { it to "全网公开标记" }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun httpGet(urlStr: String, timeoutMs: Int): String? {
+        val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = timeoutMs
+            readTimeout = timeoutMs
+            instanceFollowRedirects = true
+            setRequestProperty(
+                "User-Agent",
+                "Mozilla/5.0 (Linux; Android 15; SM-S9480) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36"
+            )
+            setRequestProperty("Accept-Language", "zh-CN,zh;q=0.9")
+        }
+        return try {
+            if (conn.responseCode in 200..299) {
+                conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            } else null
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun stripHtml(html: String): String {
+        val noScript = html.replace(Regex("<(script|style)[^>]*>.*?</\\1>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)), " ")
+        return noScript.replace(Regex("<[^>]+>"), " ").replace(Regex("\\s+"), " ")
+    }
+
+    private fun extractCallerTag(clean: String, text: String): String? {
+        // Pattern 1: Explicit marked-as count, e.g. "被123人标记为推销" or "标记为：骚扰电话"
+        val explicitRegexes = listOf(
+            Regex("""被\s*(\d+)\s*(?:位|名|个)?(?:用户|网友|人)?标记为[“"：:\s]*([\u4e00-\u9fa5A-Za-z0-9/]{2,14})"""),
+            Regex("""号码标记[：:\s]*([\u4e00-\u9fa5A-Za-z0-9/]{2,14})"""),
+            Regex("""标记为[“"：:\s]*(诈骗电话|骚扰电话|广告推销|推销电话|房产中介|保险理财|贷款推销|金融贷款|快递送餐|快递外卖|外卖送餐|响一声|疑似诈骗|疑似骚扰)"""),
+            Regex("""(?:来自|认证为|属于)[：:\s]*([\u4e00-\u9fa5]{2,12}(?:快递|速运|物流|外卖|银行|客服|保险|证券|有限公司|科技))""")
+        )
+        for (rx in explicitRegexes) {
+            val m = rx.find(text)
+            if (m != null) {
+                return if (m.groupValues.size >= 3 && m.groupValues[1].all { it.isDigit() }) {
+                    "${m.groupValues[2]}（${m.groupValues[1]}人标记）"
+                } else {
+                    m.groupValues[1].trim()
+                }
+            }
+        }
+
+        // Pattern 2: High-confidence keyword frequency near the number itself
+        val idx = text.indexOf(clean)
+        val window = if (idx >= 0) {
+            text.substring(maxOf(0, idx - 60), minOf(text.length, idx + 400))
+        } else {
+            text.take(1500)
+        }
+
+        val orderedKeywords = listOf(
+            "诈骗电话" to "疑似诈骗电话",
+            "疑似诈骗" to "疑似诈骗电话",
+            "骚扰电话" to "疑似骚扰电话",
+            "广告推销" to "疑似广告推销",
+            "房产中介" to "疑似房产中介",
+            "保险推销" to "疑似保险推销",
+            "贷款推销" to "疑似贷款推销",
+            "催收" to "疑似催收电话",
+            "外卖" to "外卖送餐",
+            "顺丰" to "顺丰快递",
+            "京东物流" to "京东物流",
+            "中通" to "中通快递",
+            "圆通" to "圆通速递",
+            "申通" to "申通快递",
+            "韵达" to "韵达快递",
+            "极兔" to "极兔速递",
+            "快递" to "快递派送",
+            "客服" to "企业客服电话"
+        )
+        for ((kw, label) in orderedKeywords) {
+            if (window.contains(kw)) return label
+        }
+        return null
+    }
+
+    private fun classifyTextRisk(text: String, defaultRisk: RiskLevel): RiskLevel {
+        return when {
+            listOf("诈骗", "高危", "黑名单", "骗子", "催收").any { text.contains(it) } -> RiskLevel.DANGER
+            listOf("骚扰", "推销", "广告", "中介", "贷款", "理财", "营销", "保险", "外呼", "虚拟").any { text.contains(it) } -> RiskLevel.WARN
+            listOf("快递", "外卖", "送餐", "顺丰", "京东", "美团", "饿了么", "银行", "客服", "官方", "反诈").any { text.contains(it) } -> RiskLevel.SERVICE
+            else -> defaultRisk
+        }
+    }
+
+    private fun getCachedTag(context: Context, clean: String): Pair<String, String>? {
+        val raw = context.getSharedPreferences(PREF_CACHE, Context.MODE_PRIVATE).getString(clean, null) ?: return null
+        val parts = raw.split("||")
+        if (parts.size != 3) return null
+        val ts = parts[0].toLongOrNull() ?: return null
+        if (System.currentTimeMillis() - ts > CACHE_TTL_MS) return null
+        return parts[1] to parts[2]
+    }
+
+    private fun putCachedTag(context: Context, clean: String, tag: String, src: String) {
+        context.getSharedPreferences(PREF_CACHE, Context.MODE_PRIVATE)
+            .edit()
+            .putString(clean, "${System.currentTimeMillis()}||$tag||$src")
+            .apply()
+    }
+}
