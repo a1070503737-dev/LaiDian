@@ -172,6 +172,19 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        findViewById<Button>(R.id.btnGrantUsage).setOnClickListener {
+            try {
+                startActivity(
+                    Intent(
+                        Settings.ACTION_USAGE_ACCESS_SETTINGS,
+                        Uri.parse("package:$packageName")
+                    )
+                )
+            } catch (_: Exception) {
+                startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+            }
+        }
+
         findViewById<Button>(R.id.btnQuick1).setOnClickListener {
             etTestNumber.setText("15231777033")
             triggerTest("15231777033")
@@ -454,13 +467,15 @@ class MainActivity : AppCompatActivity() {
         val hasContacts = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
         val pm = getSystemService(PowerManager::class.java)
         val hasBattery = pm?.isIgnoringBatteryOptimizations(packageName) == true
+        val hasUsage = FloatingOverlayService.hasUsageStatsPermission(this)
 
         val mark = { ok: Boolean -> if (ok) "✅ 已开启" else "⬜ 未开启" }
         tvPermStatus.text = buildString {
             appendLine("• 悬浮窗权限：${mark(hasOverlay)}")
             appendLine("• 来电识别角色（推荐）：${mark(hasRole)}")
             appendLine("• 通话状态/联系人权限：${mark(hasPhone && hasContacts)}")
-            append("• 电池不受限制（防后台被杀）：${mark(hasBattery)}")
+            appendLine("• 电池不受限制（防后台被杀）：${mark(hasBattery)}")
+            append("• 切出通话自动变球（使用情况）：${mark(hasUsage)}")
         }
         tvHistory.text = OnlineTagLookup.getHistoryText(this)
         refreshDbStatus()

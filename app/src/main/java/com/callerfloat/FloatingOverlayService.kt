@@ -1,7 +1,10 @@
 package com.callerfloat
 
 import android.Manifest
+import android.app.AppOpsManager
 import android.app.Service
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -13,6 +16,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.Process
 import android.os.SystemClock
 import android.provider.Settings
 import android.telecom.TelecomManager
@@ -54,6 +58,20 @@ class FloatingOverlayService : Service() {
 
         @Volatile
         private var activeInstance: FloatingOverlayService? = null
+
+        fun hasUsageStatsPermission(context: Context): Boolean {
+            return try {
+                val appOps = context.getSystemService(AppOpsManager::class.java) ?: return false
+                val mode = appOps.unsafeCheckOpNoThrow(
+                    AppOpsManager.OPSTR_GET_USAGE_STATS,
+                    Process.myUid(),
+                    context.packageName
+                )
+                mode == AppOpsManager.MODE_ALLOWED
+            } catch (_: Exception) {
+                false
+            }
+        }
 
         fun show(context: Context, number: String, isTest: Boolean, isOutgoing: Boolean = false) {
             if (!Settings.canDrawOverlays(context)) return
@@ -116,6 +134,7 @@ class FloatingOverlayService : Service() {
     private var hasSeenActiveCall: Boolean = false
     private var callEnded: Boolean = false
     private var idlePollsWithoutCall: Int = 0
+    private var lastUsageEventTs: Long = 0L
     private val registeredCallbacks = mutableListOf<Pair<TelephonyManager, Any>>()
 
     private val hideRunnable = Runnable {
@@ -127,6 +146,10 @@ class FloatingOverlayService : Service() {
     private val callMonitorRunnable = object : Runnable {
         override fun run() {
             if (overlayView == null || currentIsTest || callEnded) return
+
+            // Auto-collapse into floating bubble when user leaves the call UI (e.g. Home / other app)
+            checkLeftCallUiAndCollapse()
+
             val active = isCallCurrentlyActive()
             if (active) {
                 hasSeenActiveCall = true
@@ -139,13 +162,13 @@ class FloatingOverlayService : Service() {
                 } else {
                     // Never saw active call (e.g. instant hangup/cancel right after dialing)
                     idlePollsWithoutCall++
-                    if (idlePollsWithoutCall >= 12) { // 6 seconds continuous idle -> close in 3s
+                    if (idlePollsWithoutCall >= 15) { // 6 seconds continuous idle -> close in 3s
                         onCallEnded(3000L)
                         return
                     }
                 }
             }
-            handler.postDelayed(this, 500L)
+            handler.postDelayed(this, 400L)
         }
     }
 
@@ -204,6 +227,7 @@ class FloatingOverlayService : Service() {
         } else {
             expandedAt = SystemClock.elapsedRealtime()
             lastOutsideTapAt = 0L
+            lastUsageEventTs = System.currentTimeMillis()
         }
         renderInfo(instant, isOutgoing)
 
@@ -245,10 +269,11 @@ class FloatingOverlayService : Service() {
 
     private fun startCallMonitoring() {
         stopCallMonitoring()
+        lastUsageEventTs = System.currentTimeMillis()
         if (isCallCurrentlyActive()) {
             hasSeenActiveCall = true
         }
-        handler.postDelayed(callMonitorRunnable, 500L)
+        handler.postDelayed(callMonitorRunnable, 400L)
 
         // Register modern TelephonyCallback on Android 12+ across default + all active SIMs
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
@@ -303,6 +328,46 @@ class FloatingOverlayService : Service() {
             }
         }
         registeredCallbacks.clear()
+    }
+
+    private fun checkLeftCallUiAndCollapse() {
+        if (isCollapsed || !hasUsageStatsPermission(this)) return
+        if ((SystemClock.elapsedRealtime() - expandedAt) < 500L) return
+        val usm = getSystemService(UsageStatsManager::class.java) ?: return
+        val now = System.currentTimeMillis()
+        val start = if (lastUsageEventTs > 0L) lastUsageEventTs else (now - 1500L)
+        if (now <= start) return
+
+        try {
+            val events = usm.queryEvents(start, now)
+            val event = UsageEvents.Event()
+            var latestResumedPkg: String? = null
+            var latestTs = start
+            while (events.hasNextEvent()) {
+                events.getNextEvent(event)
+                if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED && event.timeStamp > latestTs) {
+                    latestTs = event.timeStamp
+                    latestResumedPkg = event.packageName
+                }
+            }
+            if (latestTs > lastUsageEventTs) {
+                lastUsageEventTs = latestTs
+            }
+            if (latestResumedPkg != null && !isCallOrSystemUiPackage(latestResumedPkg)) {
+                collapseToBubble()
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun isCallOrSystemUiPackage(pkg: String): Boolean {
+        val lower = pkg.lowercase(java.util.Locale.US)
+        if (lower == packageName.lowercase(java.util.Locale.US)) return true
+        if (lower == "com.android.systemui" || lower == "com.samsung.android.app.aodservice") return true
+        return lower.contains("incallui") ||
+            lower.contains("dialer") ||
+            lower.contains("telecom") ||
+            lower == "com.samsung.android.app.contacts"
     }
 
     private fun isCallCurrentlyActive(): Boolean {
@@ -582,6 +647,7 @@ class FloatingOverlayService : Service() {
         isCollapsed = false
         expandedAt = SystemClock.elapsedRealtime()
         lastOutsideTapAt = 0L
+        lastUsageEventTs = System.currentTimeMillis()
         val overlayRoot = view.findViewById<LinearLayout>(R.id.overlayRoot)
         val bubbleRoot = view.findViewById<LinearLayout>(R.id.bubbleRoot)
         bubbleRoot.visibility = View.GONE

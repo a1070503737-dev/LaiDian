@@ -193,6 +193,14 @@
                     android:text="电池不受限制"
                     android:textSize="12sp" />
             </LinearLayout>
+
+            <Button
+                android:id="@+id/btnGrantUsage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="切出通话自动变球权限（使用情况访问）"
+                android:textSize="12sp" />
         </LinearLayout>
 
         <!-- 实时浮窗测试卡片 -->
