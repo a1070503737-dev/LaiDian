@@ -30,6 +30,14 @@ class CallNotificationListener : NotificationListenerService() {
         var lastCallActionsSummary: String = ""
             private set
 
+        @Volatile
+        var lastRvClickableSummary: String = ""
+            private set
+
+        @Volatile
+        var lastExtrasSummary: String = ""
+            private set
+
         private val DIALING_STATUS_KEYWORDS = listOf(
             "正在拨号", "拨号中", "正在呼叫", "呼叫中", "正在拨出", "拨出中",
             "等待接听", "响铃中", "振铃中", "来电中",
@@ -97,8 +105,9 @@ class CallNotificationListener : NotificationListenerService() {
         }
 
         /**
-         * Fallback helper: triggers matching action button ("接听" / "挂断" / "拒接" / "静音" / "免提")
-         * directly on Samsung InCallUI's active system call notification.
+         * Triggers a matching call control button on Samsung InCallUI's active notification:
+         * 1) Standard Notification.actions / WearableExtender.actions
+         * 2) Custom RemoteViews (bigContentView / contentView / headsUpContentView) clickable icons & buttons
          */
         fun triggerCallNotificationAction(keywords: List<String>): Boolean {
             val svc = instance ?: return false
@@ -110,6 +119,8 @@ class CallNotificationListener : NotificationListenerService() {
             for (sbn in list) {
                 if (!isCellularCallNotification(sbn)) continue
                 val n = sbn.notification ?: continue
+
+                // 1. Standard notification actions
                 val actionList = ArrayList<Notification.Action>()
                 n.actions?.let { actionList.addAll(it) }
                 try {
@@ -117,20 +128,102 @@ class CallNotificationListener : NotificationListenerService() {
                     actionList.addAll(wearable.actions)
                 } catch (_: Exception) {
                 }
-                lastCallActionsSummary = actionList.joinToString(" | ") { it.title?.toString().orEmpty() }
+                if (actionList.isNotEmpty()) {
+                    lastCallActionsSummary = actionList.joinToString(" | ") { it.title?.toString().orEmpty() }
+                }
                 for (act in actionList) {
                     val title = act.title?.toString()?.lowercase(Locale.CHINA).orEmpty()
                     if (keywords.any { title.contains(it) }) {
-                        return try {
+                        val sent = try {
                             act.actionIntent?.send()
                             true
                         } catch (_: Exception) {
                             false
                         }
+                        if (sent) return true
+                    }
+                }
+
+                // 2. Inflate Samsung One UI custom RemoteViews and click matching button/icon by contentDescription or text
+                if (clickMatchingRemoteViewButton(svc, n, keywords)) {
+                    return true
+                }
+            }
+            return false
+        }
+
+        @Suppress("DEPRECATION")
+        private fun clickMatchingRemoteViewButton(
+            context: Context,
+            n: Notification,
+            keywords: List<String>
+        ): Boolean {
+            // Prefer bigContentView first because Samsung puts Speaker / Mute / End buttons in expanded view
+            val candidates = listOfNotNull(n.bigContentView, n.contentView, n.headsUpContentView)
+            val allClickables = ArrayList<String>()
+
+            for (rv in candidates) {
+                val inflated = inflateRemoteViewsSafely(context, rv) ?: continue
+                val matched = findAndClickMatchingView(inflated, keywords, allClickables)
+                if (matched) {
+                    if (allClickables.isNotEmpty()) {
+                        lastRvClickableSummary = allClickables.distinct().joinToString(" | ")
+                    }
+                    return true
+                }
+            }
+            if (allClickables.isNotEmpty()) {
+                lastRvClickableSummary = allClickables.distinct().joinToString(" | ")
+            }
+            return false
+        }
+
+        private fun findAndClickMatchingView(
+            view: View,
+            keywords: List<String>,
+            collectedLabels: MutableList<String>
+        ): Boolean {
+            val desc = view.contentDescription?.toString()?.trim().orEmpty()
+            val text = (view as? TextView)?.text?.toString()?.trim().orEmpty()
+            val label = listOf(desc, text).filter { it.isNotEmpty() }.joinToString("/")
+
+            if (label.isNotEmpty() && (view.isClickable || hasClickableAncestor(view))) {
+                collectedLabels.add(label)
+                val lower = label.lowercase(Locale.CHINA)
+                if (keywords.any { lower.contains(it) }) {
+                    val target = findClickableSelfOrAncestor(view)
+                    if (target != null) {
+                        val clicked = try {
+                            target.performClick()
+                        } catch (_: Exception) {
+                            false
+                        }
+                        if (clicked) return true
+                    }
+                }
+            }
+
+            if (view is ViewGroup) {
+                for (i in 0 until view.childCount) {
+                    if (findAndClickMatchingView(view.getChildAt(i), keywords, collectedLabels)) {
+                        return true
                     }
                 }
             }
             return false
+        }
+
+        private fun hasClickableAncestor(view: View): Boolean = findClickableSelfOrAncestor(view) != null
+
+        private fun findClickableSelfOrAncestor(view: View): View? {
+            var cur: View? = view
+            var depth = 0
+            while (cur != null && depth < 4) {
+                if (cur.isClickable) return cur
+                cur = cur.parent as? View
+                depth++
+            }
+            return null
         }
 
         private fun isCellularCallNotification(sbn: StatusBarNotification): Boolean {
@@ -172,19 +265,38 @@ class CallNotificationListener : NotificationListenerService() {
             val nowEpoch = System.currentTimeMillis()
             val nowElapsed = SystemClock.elapsedRealtime()
 
-            // Inspect Samsung One UI custom RemoteViews (often hosts the live Chronometer or 00:01 TextView)
+            // Inspect Samsung One UI custom RemoteViews (texts, contentDescriptions, clickable views & Chronometer)
             val rvInfo = inspectRemoteViews(context, n)
             val actsText = n.actions?.joinToString(",") { it.title?.toString().orEmpty() }.orEmpty()
             if (actsText.isNotEmpty()) lastCallActionsSummary = actsText
+            if (rvInfo.clickLabels.isNotEmpty()) {
+                lastRvClickableSummary = rvInfo.clickLabels.distinct().joinToString(" | ")
+            }
+            if (extras != null) {
+                val interestingKeys = extras.keySet()
+                    .filter { k ->
+                        val kl = k.lowercase(Locale.US)
+                        kl.contains("chrono") || kl.contains("call") || kl.contains("time") ||
+                            kl.contains("ongoing") || kl.contains("samsung") || kl.contains("state") ||
+                            kl.contains("text") || kl.contains("sub")
+                    }
+                    .take(10)
+                    .joinToString(", ") { k ->
+                        val v = extras.get(k)
+                        val vs = v?.toString()?.take(24).orEmpty()
+                        "$k=$vs"
+                    }
+                lastExtrasSummary = interestingKeys
+            }
             lastCallNotifSummary =
-                "${sbn.packageName} | chrono=$showChronometer | text='$text' | acts=[$actsText] | rvChrono=${rvInfo.chronometerBase > 0} | rv='${rvInfo.texts.take(3).joinToString(",")}'"
+                "${sbn.packageName} | chrono=$showChronometer | when=$whenMs | text='$text' | acts=[$actsText] | rvChrono=${rvInfo.chronometerBase > 0} | rv='${rvInfo.texts.take(4).joinToString(",")}'"
 
             val rvAllLower = rvInfo.texts.joinToString(" ").lowercase(Locale.CHINA)
             val isExplicitlyDialing = DIALING_STATUS_KEYWORDS.any { kw ->
                 statusTextLower.contains(kw) || rvAllLower.contains(kw)
             }
 
-            // 1. Direct Chronometer widget inside Samsung RemoteViews (most reliable on One UI!)
+            // 1. Direct Chronometer widget inside Samsung RemoteViews
             if (rvInfo.chronometerBase > 0L && !isExplicitlyDialing) {
                 return rvInfo.chronometerBase
             }
@@ -213,7 +325,7 @@ class CallNotificationListener : NotificationListenerService() {
                 return extraChronoBase
             }
 
-            // 5. Explicit connected status text ("正在通话" / "通话中" / "Ongoing call")
+            // 5. Explicit connected status text
             val hasConnectedText = CONNECTED_STATUS_KEYWORDS.any { kw ->
                 statusTextLower.contains(kw) || rvAllLower.contains(kw) || title.lowercase(Locale.CHINA).contains(kw)
             }
@@ -230,26 +342,28 @@ class CallNotificationListener : NotificationListenerService() {
 
         private data class RemoteViewsInspect(
             val chronometerBase: Long = 0L,
-            val texts: List<String> = emptyList()
+            val texts: List<String> = emptyList(),
+            val clickLabels: List<String> = emptyList()
         )
 
         @Suppress("DEPRECATION")
         private fun inspectRemoteViews(context: Context, n: Notification): RemoteViewsInspect {
-            val candidates = listOfNotNull(n.contentView, n.bigContentView, n.headsUpContentView)
+            val candidates = listOfNotNull(n.bigContentView, n.contentView, n.headsUpContentView)
             if (candidates.isEmpty()) return RemoteViewsInspect()
             var foundBase = 0L
             val foundTexts = ArrayList<String>()
+            val foundClicks = ArrayList<String>()
 
             for (rv in candidates) {
                 try {
                     val inflated = inflateRemoteViewsSafely(context, rv) ?: continue
-                    walkViewTree(inflated, foundTexts) { base ->
+                    walkViewTree(inflated, foundTexts, foundClicks) { base ->
                         if (foundBase == 0L && base > 0L) foundBase = base
                     }
                 } catch (_: Exception) {
                 }
             }
-            return RemoteViewsInspect(foundBase, foundTexts)
+            return RemoteViewsInspect(foundBase, foundTexts, foundClicks)
         }
 
         private fun inflateRemoteViewsSafely(context: Context, rv: RemoteViews): View? {
@@ -269,8 +383,14 @@ class CallNotificationListener : NotificationListenerService() {
             }
         }
 
-        private fun walkViewTree(view: View, texts: MutableList<String>, onChronoBase: (Long) -> Unit) {
+        private fun walkViewTree(
+            view: View,
+            texts: MutableList<String>,
+            clickLabels: MutableList<String>,
+            onChronoBase: (Long) -> Unit
+        ) {
             if (view.visibility != View.VISIBLE) return
+            val desc = view.contentDescription?.toString()?.trim().orEmpty()
             if (view is Chronometer) {
                 onChronoBase(view.base)
                 val t = view.text?.toString()?.trim().orEmpty()
@@ -279,9 +399,15 @@ class CallNotificationListener : NotificationListenerService() {
                 val t = view.text?.toString()?.trim().orEmpty()
                 if (t.isNotEmpty()) texts.add(t)
             }
+            if (desc.isNotEmpty() && (view.isClickable || hasClickableAncestor(view))) {
+                clickLabels.add(desc)
+            } else if (view is TextView && view.isClickable) {
+                val t = view.text?.toString()?.trim().orEmpty()
+                if (t.isNotEmpty()) clickLabels.add(t)
+            }
             if (view is ViewGroup) {
                 for (i in 0 until view.childCount) {
-                    walkViewTree(view.getChildAt(i), texts, onChronoBase)
+                    walkViewTree(view.getChildAt(i), texts, clickLabels, onChronoBase)
                 }
             }
         }
@@ -293,7 +419,6 @@ class CallNotificationListener : NotificationListenerService() {
             return if (g3 != null) {
                 g1 * 3600L + g2 * 60L + g3
             } else {
-                // Reject clock times like 17:31 (hour >= 13 when call just started); call timers start at 00:xx
                 if (g1 > 12L) null else g1 * 60L + g2
             }
         }

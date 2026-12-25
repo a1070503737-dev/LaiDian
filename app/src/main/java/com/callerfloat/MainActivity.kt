@@ -97,7 +97,9 @@ class MainActivity : AppCompatActivity() {
             val diag = buildString {
                 appendLine("通知监听绑定：${CallNotificationListener.isBound()}")
                 appendLine("最近通话通知：${CallNotificationListener.lastCallNotifSummary.ifBlank { "无记录" }}")
-                append("通知按钮列表：${CallNotificationListener.lastCallActionsSummary.ifBlank { "无记录" }}")
+                appendLine("标准通知按钮：${CallNotificationListener.lastCallActionsSummary.ifBlank { "无记录" }}")
+                appendLine("RV可点击图标：${CallNotificationListener.lastRvClickableSummary.ifBlank { "无记录" }}")
+                append("Extras关键项：${CallNotificationListener.lastExtrasSummary.ifBlank { "无记录" }}")
             }
             AlertDialog.Builder(this)
                 .setTitle("通话通知诊断信息")
