@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.25.1",
+  "version": "2026.12.25.2",
   "updated_at": "2026-12-25",
   "description": "中国大陆高频诈骗/骚扰/推销/外呼号段与官方服务离线号码库",
   "exact": [
@@ -85,11 +85,10 @@
     { "number": "9519666", "tag": "菜鸟驿站/裹裹", "category": "delivery", "risk": "SERVICE" },
     { "number": "95324", "tag": "跨越速运官方", "category": "delivery", "risk": "SERVICE" },
 
-    { "number": "10105757", "tag": "美团外卖/骑手通知", "category": "delivery", "risk": "SERVICE" },
-    { "number": "10109777", "tag": "美团官方客服", "category": "official", "risk": "SERVICE" },
-    { "number": "10107888", "tag": "美团官方通知", "category": "official", "risk": "SERVICE" },
-    { "number": "95172", "tag": "美团官方服务", "category": "official", "risk": "SERVICE" },
-    { "number": "95105366", "tag": "饿了么官方客服", "category": "delivery", "risk": "SERVICE" },
+    { "number": "10105757", "tag": "饿了么官方客服", "category": "delivery", "risk": "SERVICE" },
+    { "number": "10109777", "tag": "美团优选官方客服", "category": "official", "risk": "SERVICE" },
+    { "number": "10107888", "tag": "美团官方客服", "category": "official", "risk": "SERVICE" },
+    { "number": "95172", "tag": "美团金融官方客服", "category": "official", "risk": "SERVICE" },
     { "number": "950618", "tag": "京东官方客服", "category": "official", "risk": "SERVICE" },
     { "number": "9510211", "tag": "淘宝/天猫官方客服", "category": "official", "risk": "SERVICE" },
     { "number": "95188", "tag": "支付宝官方客服", "category": "official", "risk": "SERVICE" },

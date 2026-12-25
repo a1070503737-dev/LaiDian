@@ -58,9 +58,55 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="免 Root · 离线归属地运营商 + 实时陌生号码标记悬浮窗"
+            android:text="免 Root · 离线归属地运营商 + 防诈提醒 + 生活黄页"
             android:textColor="#8B949E"
             android:textSize="13sp" />
+
+        <!-- 生活黄页快捷入口卡片 -->
+        <LinearLayout
+            android:id="@+id/cardYellowPages"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_card_dark"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="16dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="生活黄页 · 官方热线速查"
+                    android:textColor="#F8FAFC"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvYpEntryDesc"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="水电燃气 / 快递外卖 / 银行保险 / 手机家电 / 政务急救"
+                    android:textColor="#94A3B8"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btnOpenYellowPages"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:layout_marginStart="10dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="14dp"
+                android:text="进入黄页"
+                android:textSize="12sp" />
+        </LinearLayout>
 
         <!-- 权限配置卡片 -->
         <LinearLayout

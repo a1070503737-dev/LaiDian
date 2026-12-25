@@ -74,12 +74,23 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        // Preload offline phone.dat and spam_db.json on background thread
+        // Preload offline phone.dat, spam_db.json and yellow_pages.json on background thread
         Thread {
             PhoneGeoLookup.ensureLoaded(applicationContext)
             SpamDatabase.ensureLoaded(applicationContext)
-            runOnUiThread { refreshDbStatus() }
+            YellowPagesRepository.ensureLoaded(applicationContext)
+            runOnUiThread {
+                refreshDbStatus()
+                refreshYpEntry()
+            }
         }.start()
+
+        findViewById<android.view.View>(R.id.cardYellowPages).setOnClickListener {
+            startActivity(Intent(this, YellowPagesActivity::class.java))
+        }
+        findViewById<Button>(R.id.btnOpenYellowPages).setOnClickListener {
+            startActivity(Intent(this, YellowPagesActivity::class.java))
+        }
 
         tvPermStatus = findViewById(R.id.tvPermStatus)
         tvDbStatus = findViewById(R.id.tvDbStatus)
@@ -210,6 +221,12 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    private fun refreshYpEntry() {
+        val yp = YellowPagesRepository.getStatus(this)
+        findViewById<TextView>(R.id.tvYpEntryDesc).text =
+            "收录 ${yp.count} 条官方热线 · 水电燃气 / 快递 / 银行 / 政务 / 汽车"
+    }
+
     private fun refreshDbStatus() {
         val s = SpamDatabase.getStatus(this)
         tvDbStatus.text = buildString {
@@ -227,12 +244,15 @@ class MainActivity : AppCompatActivity() {
         }
         dbUpdateJob = uiScope.launch {
             val result = SpamDatabase.updateFromCloud(this@MainActivity, force = manual)
+            // Also keep Yellow Pages cloud DB in sync
+            YellowPagesRepository.updateFromCloud(this@MainActivity)
             if (manual) {
                 btnUpdateDb.isEnabled = true
                 btnUpdateDb.text = "立即更新防诈/骚扰号码库"
             }
             if (isFinishing || isDestroyed) return@launch
 
+            refreshYpEntry()
             result.onSuccess { r ->
                 refreshDbStatus()
                 if (manual) {
@@ -444,5 +464,6 @@ class MainActivity : AppCompatActivity() {
         }
         tvHistory.text = OnlineTagLookup.getHistoryText(this)
         refreshDbStatus()
+        refreshYpEntry()
     }
 }

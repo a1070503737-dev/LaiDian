@@ -116,6 +116,18 @@ object OnlineTagLookup {
             )
         }
 
+        // 3.5 Updatable Life Yellow Pages exact match
+        YellowPagesRepository.lookupByNumber(context, clean)?.let { yp ->
+            val detail = if (yp.desc.isNotBlank()) "${yp.name} · ${yp.desc}" else yp.name
+            return base.copy(
+                location = "官方生活黄页 · ${yp.category}",
+                tag = detail,
+                source = "生活黄页库",
+                risk = RiskLevel.SERVICE,
+                isLoadingOnline = false
+            )
+        }
+
         // 4. Built-in official yellow pages already matched
         if (base.source == "内置官方黄页") {
             return base.copy(isLoadingOnline = false)
