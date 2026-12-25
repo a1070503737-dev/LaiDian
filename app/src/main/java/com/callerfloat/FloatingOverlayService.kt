@@ -107,6 +107,7 @@ class FloatingOverlayService : Service() {
 
     private var isCollapsed: Boolean = false
     private var expandedAt: Long = 0L
+    private var lastOutsideTapAt: Long = 0L
     private var currentIsTest: Boolean = false
     private var currentInfo: CallerInfo? = null
     private var currentIsOutgoing: Boolean = false
@@ -202,6 +203,7 @@ class FloatingOverlayService : Service() {
             expandFromBubble(resetTimer = false)
         } else {
             expandedAt = SystemClock.elapsedRealtime()
+            lastOutsideTapAt = 0L
         }
         renderInfo(instant, isOutgoing)
 
@@ -396,13 +398,21 @@ class FloatingOverlayService : Service() {
             y = savedY
         }
 
-        // Tap outside the expanded card -> collapse into floating bubble
+        // Double-tap outside the expanded card -> collapse into floating bubble
+        // (avoids accidental collapse on single tap like speakerphone / mute / keypad)
         view.setOnTouchListener { _, event ->
             if (event.action == MotionEvent.ACTION_OUTSIDE &&
                 !isCollapsed &&
                 (SystemClock.elapsedRealtime() - expandedAt) > 280L
             ) {
-                collapseToBubble()
+                val now = SystemClock.elapsedRealtime()
+                val delta = now - lastOutsideTapAt
+                if (lastOutsideTapAt > 0L && delta in 40L..420L) {
+                    lastOutsideTapAt = 0L
+                    collapseToBubble()
+                } else {
+                    lastOutsideTapAt = now
+                }
                 true
             } else {
                 false
@@ -530,6 +540,7 @@ class FloatingOverlayService : Service() {
         if (isCollapsed) return
 
         isCollapsed = true
+        lastOutsideTapAt = 0L
         val overlayRoot = view.findViewById<LinearLayout>(R.id.overlayRoot)
         val bubbleRoot = view.findViewById<LinearLayout>(R.id.bubbleRoot)
         overlayRoot.visibility = View.GONE
@@ -570,6 +581,7 @@ class FloatingOverlayService : Service() {
 
         isCollapsed = false
         expandedAt = SystemClock.elapsedRealtime()
+        lastOutsideTapAt = 0L
         val overlayRoot = view.findViewById<LinearLayout>(R.id.overlayRoot)
         val bubbleRoot = view.findViewById<LinearLayout>(R.id.bubbleRoot)
         bubbleRoot.visibility = View.GONE

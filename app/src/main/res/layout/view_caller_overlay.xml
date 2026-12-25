@@ -101,7 +101,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="轻点卡片外缩为浮窗球 · 按住可上下拖动"
+            android:text="双击卡片外缩为浮窗球 · 按住可上下拖动"
             android:textColor="#4B5563"
             android:textSize="10sp" />
     </LinearLayout>
