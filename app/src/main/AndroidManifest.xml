@@ -50,6 +50,16 @@
             android:name=".FloatingOverlayService"
             android:exported="false" />
 
+        <service
+            android:name=".CallNotificationListener"
+            android:exported="true"
+            android:label="来电浮窗通话计时"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".CallStateReceiver"
             android:exported="true">

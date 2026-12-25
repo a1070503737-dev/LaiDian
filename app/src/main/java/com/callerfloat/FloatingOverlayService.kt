@@ -121,6 +121,13 @@ class FloatingOverlayService : Service() {
                 running.handleExternalCallState(state)
             }
         }
+
+        fun notifyCallConnected(connectedEpochMs: Long) {
+            val running = activeInstance ?: return
+            running.handler.post {
+                running.onExactCallConnected(connectedEpochMs)
+            }
+        }
     }
 
     private enum class CallPhase {
@@ -196,8 +203,17 @@ class FloatingOverlayService : Service() {
             if (active) {
                 hasSeenActiveCall = true
                 idlePollsWithoutCall = 0
-                if (state == TelephonyManager.CALL_STATE_OFFHOOK && callPhase == CallPhase.WAITING) {
-                    transitionToActive()
+                if (callPhase == CallPhase.WAITING) {
+                    if (!currentIsOutgoing && state == TelephonyManager.CALL_STATE_OFFHOOK) {
+                        // Incoming call: OFFHOOK means user just answered
+                        transitionToActive()
+                    } else {
+                        // Outgoing call (or syncing exact timestamp): wait for system call notification chronometer
+                        val connectedWhen = CallNotificationListener.queryConnectedEpochMs()
+                        if (connectedWhen != null) {
+                            onExactCallConnected(connectedWhen)
+                        }
+                    }
                 }
             } else {
                 if (hasSeenActiveCall) {
@@ -325,7 +341,16 @@ class FloatingOverlayService : Service() {
                 hasSeenActiveCall = true
                 idlePollsWithoutCall = 0
                 if (callPhase == CallPhase.WAITING) {
-                    transitionToActive()
+                    if (!currentIsOutgoing) {
+                        // Incoming call answered -> start counting immediately
+                        transitionToActive()
+                    } else {
+                        // Outgoing call dialing starts in OFFHOOK; keep WAITING until remote actually answers
+                        val connectedWhen = CallNotificationListener.queryConnectedEpochMs()
+                        if (connectedWhen != null) {
+                            onExactCallConnected(connectedWhen)
+                        }
+                    }
                 }
             }
             TelephonyManager.CALL_STATE_IDLE -> {
@@ -333,6 +358,26 @@ class FloatingOverlayService : Service() {
                     onCallEnded(3000L)
                 }
             }
+        }
+    }
+
+    private fun onExactCallConnected(connectedEpochMs: Long) {
+        if (overlayView == null || currentIsTest || callEnded) return
+        if (connectedEpochMs < lastShownAt - 3000L) return
+        val deltaFromNow = (System.currentTimeMillis() - connectedEpochMs).coerceIn(0L, 3_600_000L)
+        val exactElapsedBase = SystemClock.elapsedRealtime() - deltaFromNow
+        if (callPhase == CallPhase.WAITING) {
+            hasSeenActiveCall = true
+            callPhase = CallPhase.ACTIVE
+            callConnectedAt = exactElapsedBase
+            finalDurationSec = -1L
+            renderCallPhase()
+            stopTimerTick()
+            handler.postDelayed(timerTickRunnable, 1000L)
+        } else if (callPhase == CallPhase.ACTIVE) {
+            // Re-sync cleanly if within a couple seconds of system chronometer
+            callConnectedAt = exactElapsedBase
+            renderCallPhase()
         }
     }
 
@@ -379,8 +424,10 @@ class FloatingOverlayService : Service() {
         val initialState = getCurrentCallState()
         if (initialState != TelephonyManager.CALL_STATE_IDLE || isCallCurrentlyActive()) {
             hasSeenActiveCall = true
-            if (initialState == TelephonyManager.CALL_STATE_OFFHOOK) {
+            if (!currentIsOutgoing && initialState == TelephonyManager.CALL_STATE_OFFHOOK) {
                 transitionToActive()
+            } else {
+                CallNotificationListener.queryConnectedEpochMs()?.let { onExactCallConnected(it) }
             }
         }
         handler.postDelayed(callMonitorRunnable, 400L)

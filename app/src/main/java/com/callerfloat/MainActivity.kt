@@ -192,6 +192,14 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        findViewById<Button>(R.id.btnGrantNotifListener).setOnClickListener {
+            try {
+                startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            } catch (_: Exception) {
+                Toast.makeText(this, "请在系统设置中搜索「通知读取权限」并开启来电浮窗", Toast.LENGTH_LONG).show()
+            }
+        }
+
         findViewById<Button>(R.id.btnQuick1).setOnClickListener {
             etTestNumber.setText("15231777033")
             triggerTest("15231777033")
@@ -549,6 +557,7 @@ class MainActivity : AppCompatActivity() {
         val pm = getSystemService(PowerManager::class.java)
         val hasBattery = pm?.isIgnoringBatteryOptimizations(packageName) == true
         val hasUsage = FloatingOverlayService.hasUsageStatsPermission(this)
+        val hasNotifListener = CallNotificationListener.isPermissionGranted(this)
 
         val mark = { ok: Boolean -> if (ok) "✅ 已开启" else "⬜ 未开启" }
         tvPermStatus.text = buildString {
@@ -556,7 +565,8 @@ class MainActivity : AppCompatActivity() {
             appendLine("• 来电识别角色（推荐）：${mark(hasRole)}")
             appendLine("• 通话状态/联系人权限：${mark(hasPhone && hasContacts)}")
             appendLine("• 电池不受限制（防后台被杀）：${mark(hasBattery)}")
-            append("• 切出通话自动变球（使用情况）：${mark(hasUsage)}")
+            appendLine("• 切出通话自动变球（使用情况）：${mark(hasUsage)}")
+            append("• 去电精确接通计时（通知读取）：${mark(hasNotifListener)}")
         }
         tvHistory.text = OnlineTagLookup.getHistoryText(this)
         refreshDbStatus()
