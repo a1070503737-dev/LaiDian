@@ -1,16 +1,24 @@
 package com.callerfloat
 
+import android.Manifest
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
+import android.media.AudioManager
+import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
+import android.telecom.TelecomManager
+import android.telephony.SubscriptionManager
+import android.telephony.TelephonyCallback
+import android.telephony.TelephonyManager
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -19,6 +27,7 @@ import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -43,18 +52,39 @@ class FloatingOverlayService : Service() {
         private const val KEY_BUBBLE_X = "bubble_x"
         private const val KEY_BUBBLE_Y = "bubble_y"
 
+        @Volatile
+        private var activeInstance: FloatingOverlayService? = null
+
         fun show(context: Context, number: String, isTest: Boolean, isOutgoing: Boolean = false) {
             if (!Settings.canDrawOverlays(context)) return
+            val running = activeInstance
+            if (running != null) {
+                running.handler.post {
+                    running.handleShow(number, isTest, isOutgoing)
+                }
+                return
+            }
             val intent = Intent(context, FloatingOverlayService::class.java).apply {
                 action = ACTION_SHOW
                 putExtra(EXTRA_NUMBER, number)
                 putExtra(EXTRA_IS_TEST, isTest)
                 putExtra(EXTRA_IS_OUTGOING, isOutgoing)
             }
-            context.startService(intent)
+            try {
+                context.startService(intent)
+            } catch (_: Exception) {
+            }
         }
 
         fun hideDelayed(context: Context, delayMs: Long = 3000L) {
+            // Direct in-process call avoids Android 12+ BackgroundServiceStartNotAllowedException
+            val running = activeInstance
+            if (running != null) {
+                running.handler.post {
+                    running.onCallEnded(delayMs)
+                }
+                return
+            }
             val intent = Intent(context, FloatingOverlayService::class.java).apply {
                 action = ACTION_HIDE
                 putExtra(EXTRA_DELAY_MS, delayMs)
@@ -81,14 +111,52 @@ class FloatingOverlayService : Service() {
     private var currentInfo: CallerInfo? = null
     private var currentIsOutgoing: Boolean = false
 
+    // Active call lifecycle tracking for reliable 3s post-hangup dismissal
+    private var hasSeenActiveCall: Boolean = false
+    private var callEnded: Boolean = false
+    private var idlePollsWithoutCall: Int = 0
+    private val registeredCallbacks = mutableListOf<Pair<TelephonyManager, Any>>()
+
     private val hideRunnable = Runnable {
+        stopCallMonitoring()
         removeOverlay()
         stopSelf()
+    }
+
+    private val callMonitorRunnable = object : Runnable {
+        override fun run() {
+            if (overlayView == null || currentIsTest || callEnded) return
+            val active = isCallCurrentlyActive()
+            if (active) {
+                hasSeenActiveCall = true
+                idlePollsWithoutCall = 0
+            } else {
+                if (hasSeenActiveCall) {
+                    // Call just transitioned from active/ringing/dialing -> idle
+                    onCallEnded(3000L)
+                    return
+                } else {
+                    // Never saw active call (e.g. instant hangup/cancel right after dialing)
+                    idlePollsWithoutCall++
+                    if (idlePollsWithoutCall >= 12) { // 6 seconds continuous idle -> close in 3s
+                        onCallEnded(3000L)
+                        return
+                    }
+                }
+            }
+            handler.postDelayed(this, 500L)
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        activeInstance = this
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        activeInstance = this
         when (intent?.action) {
             ACTION_SHOW -> {
                 val number = intent.getStringExtra(EXTRA_NUMBER).orEmpty().trim()
@@ -100,8 +168,7 @@ class FloatingOverlayService : Service() {
             }
             ACTION_HIDE -> {
                 val delay = intent.getLongExtra(EXTRA_DELAY_MS, 3000L)
-                handler.removeCallbacks(hideRunnable)
-                handler.postDelayed(hideRunnable, delay)
+                onCallEnded(delay)
             }
         }
         return START_NOT_STICKY
@@ -112,15 +179,19 @@ class FloatingOverlayService : Service() {
         val clean = PhoneGeoLookup.normalizeNumber(rawNumber)
         val now = System.currentTimeMillis()
         // Deduplicate if both CallScreeningService and CallStateReceiver fire within 2 seconds
-        if (!isTest && clean == lastShownNumber && (now - lastShownAt) < 2000L && overlayView != null) {
+        if (!isTest && clean == lastShownNumber && (now - lastShownAt) < 2000L && overlayView != null && !callEnded) {
             return
         }
         lastShownNumber = clean
         lastShownAt = now
         currentIsTest = isTest
         currentIsOutgoing = isOutgoing
+        hasSeenActiveCall = false
+        callEnded = false
+        idlePollsWithoutCall = 0
 
         handler.removeCallbacks(hideRunnable)
+        stopCallMonitoring()
         lookupJob?.cancel()
 
         // 1. Instant offline lookup (<5ms)
@@ -134,8 +205,15 @@ class FloatingOverlayService : Service() {
         }
         renderInfo(instant, isOutgoing)
 
-        // Auto-hide safety timer: 25s for test preview (enough time to try bubble toggle), 65s max for active call
-        handler.postDelayed(hideRunnable, if (isTest) 25_000L else 65_000L)
+        if (isTest) {
+            // Test preview auto-hides after 25s
+            handler.postDelayed(hideRunnable, 25_000L)
+        } else {
+            // Start multi-source call-end monitoring (auto-closes 3s after hangup)
+            startCallMonitoring()
+            // Generous fallback safety ceiling (10 min max) so long calls never vanish early
+            handler.postDelayed(hideRunnable, 600_000L)
+        }
 
         // 2. Async online lookup for spam/courier/enterprise tag
         if (instant.isLoadingOnline) {
@@ -148,6 +226,127 @@ class FloatingOverlayService : Service() {
         } else {
             OnlineTagLookup.appendHistory(this, instant, isOutgoing)
         }
+    }
+
+    private fun onCallEnded(delayMs: Long = 3000L) {
+        if (overlayView == null) {
+            stopSelf()
+            return
+        }
+        if (currentIsTest) return
+        if (callEnded) return
+        callEnded = true
+        stopCallMonitoring()
+        handler.removeCallbacks(hideRunnable)
+        handler.postDelayed(hideRunnable, delayMs)
+    }
+
+    private fun startCallMonitoring() {
+        stopCallMonitoring()
+        if (isCallCurrentlyActive()) {
+            hasSeenActiveCall = true
+        }
+        handler.postDelayed(callMonitorRunnable, 500L)
+
+        // Register modern TelephonyCallback on Android 12+ across default + all active SIMs
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
+        ) {
+            val baseTm = getSystemService(TelephonyManager::class.java) ?: return
+            val targets = mutableListOf(baseTm)
+            try {
+                val sm = getSystemService(SubscriptionManager::class.java)
+                val subs = sm?.activeSubscriptionInfoList.orEmpty()
+                for (sub in subs) {
+                    targets.add(baseTm.createForSubscriptionId(sub.subscriptionId))
+                }
+            } catch (_: Exception) {
+            }
+
+            for (tm in targets) {
+                try {
+                    val cb = object : TelephonyCallback(), TelephonyCallback.CallStateListener {
+                        override fun onCallStateChanged(state: Int) {
+                            when (state) {
+                                TelephonyManager.CALL_STATE_RINGING,
+                                TelephonyManager.CALL_STATE_OFFHOOK -> {
+                                    hasSeenActiveCall = true
+                                    idlePollsWithoutCall = 0
+                                }
+                                TelephonyManager.CALL_STATE_IDLE -> {
+                                    // Verify all SIMs are idle before scheduling 3s close
+                                    if (hasSeenActiveCall && !isCallCurrentlyActive()) {
+                                        onCallEnded(3000L)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    tm.registerTelephonyCallback(mainExecutor, cb)
+                    registeredCallbacks.add(tm to cb)
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+
+    private fun stopCallMonitoring() {
+        handler.removeCallbacks(callMonitorRunnable)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            for ((tm, cb) in registeredCallbacks) {
+                try {
+                    tm.unregisterTelephonyCallback(cb as TelephonyCallback)
+                } catch (_: Exception) {
+                }
+            }
+        }
+        registeredCallbacks.clear()
+    }
+
+    private fun isCallCurrentlyActive(): Boolean {
+        val hasPhonePerm = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.READ_PHONE_STATE
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (hasPhonePerm) {
+            // 1. TelecomManager.isInCall covers SIM1, SIM2, VoLTE, outgoing dialing, ringing, active
+            try {
+                val telecom = getSystemService(TelecomManager::class.java)
+                if (telecom != null && telecom.isInCall) return true
+            } catch (_: Exception) {
+            }
+
+            // 2. TelephonyManager.callState across default & active SIMs
+            try {
+                val baseTm = getSystemService(TelephonyManager::class.java)
+                if (baseTm != null) {
+                    @Suppress("DEPRECATION")
+                    if (baseTm.callState != TelephonyManager.CALL_STATE_IDLE) return true
+                    val sm = getSystemService(SubscriptionManager::class.java)
+                    for (sub in sm?.activeSubscriptionInfoList.orEmpty()) {
+                        @Suppress("DEPRECATION")
+                        val subState = baseTm.createForSubscriptionId(sub.subscriptionId).callState
+                        if (subState != TelephonyManager.CALL_STATE_IDLE) return true
+                    }
+                }
+            } catch (_: Exception) {
+            }
+        }
+
+        // 3. Permission-free fallback via AudioManager mode
+        try {
+            val am = getSystemService(AudioManager::class.java)
+            if (am != null) {
+                val mode = am.mode
+                if (mode == AudioManager.MODE_RINGTONE || mode == AudioManager.MODE_IN_CALL) {
+                    return true
+                }
+            }
+        } catch (_: Exception) {
+        }
+
+        return false
     }
 
     @Suppress("DEPRECATION")
@@ -216,6 +415,7 @@ class FloatingOverlayService : Service() {
 
         view.findViewById<TextView>(R.id.btnClose).setOnClickListener {
             handler.removeCallbacks(hideRunnable)
+            stopCallMonitoring()
             removeOverlay()
             stopSelf()
         }
@@ -392,9 +592,9 @@ class FloatingOverlayService : Service() {
         overlayRoot.alpha = 0.8f
         overlayRoot.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(150).start()
 
-        if (resetTimer) {
+        if (resetTimer && currentIsTest) {
             handler.removeCallbacks(hideRunnable)
-            handler.postDelayed(hideRunnable, if (currentIsTest) 25_000L else 65_000L)
+            handler.postDelayed(hideRunnable, 25_000L)
         }
     }
 
@@ -476,7 +676,11 @@ class FloatingOverlayService : Service() {
     }
 
     override fun onDestroy() {
+        if (activeInstance === this) {
+            activeInstance = null
+        }
         handler.removeCallbacks(hideRunnable)
+        stopCallMonitoring()
         lookupJob?.cancel()
         scope.cancel()
         removeOverlay()
