@@ -51,6 +51,7 @@ class DialerActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_dialer)
+        WindowInsetUtils.applySystemBarInsets(this, findViewById(R.id.dialerRoot))
 
         Thread {
             PhoneGeoLookup.ensureLoaded(applicationContext)

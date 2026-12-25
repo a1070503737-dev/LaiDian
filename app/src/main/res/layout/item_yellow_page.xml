@@ -91,8 +91,12 @@
             android:layout_height="34dp"
             android:layout_marginEnd="6dp"
             android:backgroundTint="#1F2937"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
             android:minWidth="0dp"
+            android:minHeight="0dp"
             android:paddingHorizontal="12dp"
+            android:paddingVertical="0dp"
             android:text="复制"
             android:textColor="#E2E8F0"
             android:textSize="12sp" />
@@ -101,8 +105,12 @@
             android:id="@+id/btnYpDial"
             android:layout_width="wrap_content"
             android:layout_height="34dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
             android:minWidth="0dp"
+            android:minHeight="0dp"
             android:paddingHorizontal="14dp"
+            android:paddingVertical="0dp"
             android:text="拨打"
             android:textSize="12sp" />
     </LinearLayout>

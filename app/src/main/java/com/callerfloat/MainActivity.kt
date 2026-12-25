@@ -73,6 +73,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        WindowInsetUtils.applySystemBarInsets(this, findViewById(R.id.mainScrollRoot))
 
         // Preload offline phone.dat, spam_db.json and yellow_pages.json on background thread
         Thread {

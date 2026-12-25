@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/ypRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#0D1117"
     android:orientation="vertical"
     android:paddingHorizontal="16dp"
-    android:paddingTop="14dp"
+    android:paddingTop="10dp"
     android:paddingBottom="10dp">
 
     <!-- 顶栏 -->
@@ -30,12 +31,14 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
+            android:layout_marginEnd="8dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:maxLines="1"
                 android:text="生活黄页"
                 android:textColor="#F8FAFC"
                 android:textSize="22sp"
@@ -43,8 +46,10 @@
 
             <TextView
                 android:id="@+id/tvYpSubtitle"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="官方热线 · 一键拨号 · 云端热更新"
                 android:textColor="#8B949E"
                 android:textSize="11sp" />
@@ -54,8 +59,12 @@
             android:id="@+id/btnSyncYp"
             android:layout_width="wrap_content"
             android:layout_height="36dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
             android:minWidth="0dp"
+            android:minHeight="0dp"
             android:paddingHorizontal="12dp"
+            android:paddingVertical="0dp"
             android:text="更新黄页"
             android:textSize="12sp" />
     </LinearLayout>
@@ -67,12 +76,13 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:background="@drawable/bg_card_dark"
-        android:hint="搜索名称、关键词或号码（如：燃气 / 顺丰 / 三星 / 12345）"
+        android:ellipsize="end"
+        android:hint="搜索名称、号码（如：顺丰 / 燃气 / 12345）"
         android:imeOptions="actionSearch"
         android:inputType="text"
-        android:maxLines="1"
         android:paddingHorizontal="14dp"
         android:paddingVertical="11dp"
+        android:singleLine="true"
         android:textColor="#F8FAFC"
         android:textColorHint="#64748B"
         android:textSize="14sp" />

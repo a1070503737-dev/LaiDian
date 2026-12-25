@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/dialerRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#0D1117"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:paddingHorizontal="14dp"
+    android:paddingTop="10dp"
+    android:paddingBottom="14dp">
 
     <!-- 顶栏 -->
     <LinearLayout
@@ -39,8 +42,12 @@
             android:layout_width="wrap_content"
             android:layout_height="34dp"
             android:backgroundTint="#1F2937"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
             android:minWidth="0dp"
+            android:minHeight="0dp"
             android:paddingHorizontal="12dp"
+            android:paddingVertical="0dp"
             android:text="生活黄页"
             android:textColor="#E2E8F0"
             android:textSize="12sp" />

@@ -46,6 +46,7 @@ class YellowPagesActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_yellow_pages)
+        WindowInsetUtils.applySystemBarInsets(this, findViewById(R.id.ypRoot))
 
         tvYpSubtitle = findViewById(R.id.tvYpSubtitle)
         tvResultCount = findViewById(R.id.tvResultCount)
