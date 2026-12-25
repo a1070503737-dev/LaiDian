@@ -15,6 +15,18 @@ android {
         versionName = "2.0.2"
     }
 
+    signingConfigs {
+        getByName("debug") {
+            val userDebugKeystore = file("${System.getProperty("user.home")}/.android/debug.keystore")
+            if (userDebugKeystore.isFile) {
+                storeFile = userDebugKeystore
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
