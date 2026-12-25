@@ -29,6 +29,8 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
@@ -120,6 +122,7 @@ class FloatingOverlayService : Service() {
     private var overlayView: View? = null
     private var layoutParams: WindowManager.LayoutParams? = null
     private var lookupJob: Job? = null
+    private var logoJob: Job? = null
     private var lastShownNumber: String? = null
     private var lastShownAt: Long = 0L
 
@@ -219,6 +222,7 @@ class FloatingOverlayService : Service() {
         handler.removeCallbacks(hideRunnable)
         stopCallMonitoring()
         lookupJob?.cancel()
+        logoJob?.cancel()
 
         // 1. Instant offline lookup (<5ms)
         val instant = OnlineTagLookup.lookupInstant(this, rawNumber)
@@ -515,7 +519,7 @@ class FloatingOverlayService : Service() {
 
         val view = LayoutInflater.from(this).inflate(R.layout.view_caller_overlay, null)
         val overlayRoot = view.findViewById<LinearLayout>(R.id.overlayRoot)
-        val bubbleRoot = view.findViewById<LinearLayout>(R.id.bubbleRoot)
+        val bubbleRoot = view.findViewById<FrameLayout>(R.id.bubbleRoot)
         val prefs = getSharedPreferences(PREF_UI, MODE_PRIVATE)
         val savedY = prefs.getInt(KEY_Y, 260)
         val touchSlop = ViewConfiguration.get(this).scaledTouchSlop
@@ -684,7 +688,7 @@ class FloatingOverlayService : Service() {
         isCollapsed = true
         lastOutsideTapAt = 0L
         val overlayRoot = view.findViewById<LinearLayout>(R.id.overlayRoot)
-        val bubbleRoot = view.findViewById<LinearLayout>(R.id.bubbleRoot)
+        val bubbleRoot = view.findViewById<FrameLayout>(R.id.bubbleRoot)
         overlayRoot.visibility = View.GONE
         bubbleRoot.visibility = View.VISIBLE
 
@@ -729,7 +733,7 @@ class FloatingOverlayService : Service() {
             isUserOnCallUi = detectInitialOnCallUi()
         }
         val overlayRoot = view.findViewById<LinearLayout>(R.id.overlayRoot)
-        val bubbleRoot = view.findViewById<LinearLayout>(R.id.bubbleRoot)
+        val bubbleRoot = view.findViewById<FrameLayout>(R.id.bubbleRoot)
         bubbleRoot.visibility = View.GONE
         overlayRoot.visibility = View.VISIBLE
         updateHintText()
@@ -767,7 +771,10 @@ class FloatingOverlayService : Service() {
     private fun renderInfo(info: CallerInfo, isOutgoing: Boolean) {
         val view = overlayView ?: return
         val root = view.findViewById<LinearLayout>(R.id.overlayRoot)
-        val bubbleRoot = view.findViewById<LinearLayout>(R.id.bubbleRoot)
+        val bubbleRoot = view.findViewById<FrameLayout>(R.id.bubbleRoot)
+        val ivOverlayLogo = view.findViewById<ImageView>(R.id.ivOverlayLogo)
+        val ivBubbleLogo = view.findViewById<ImageView>(R.id.ivBubbleLogo)
+        val bubbleTextGroup = view.findViewById<LinearLayout>(R.id.bubbleTextGroup)
         val tvBadge = view.findViewById<TextView>(R.id.tvBadge)
         val tvSource = view.findViewById<TextView>(R.id.tvSource)
         val tvNumber = view.findViewById<TextView>(R.id.tvNumber)
@@ -813,6 +820,47 @@ class FloatingOverlayService : Service() {
         tvBubbleLabel.setTextColor(Color.parseColor("#F8FAFC"))
         (bubbleRoot.background?.mutate() as? GradientDrawable)?.setStroke((2f * density).toInt(), accentColor)
 
+        // Render company/brand logo in both expanded card AND collapsed floating bubble
+        val logoPx = (56f * density).toInt().coerceAtLeast(128)
+        val instantLogo = BrandLogoProvider.getLogoSync(
+            context = this,
+            cleanNumber = info.rawNumber,
+            tagOrName = info.tag,
+            logoUrl = info.logoUrl,
+            category = info.brandCategory,
+            sizePx = logoPx
+        )
+        if (instantLogo != null) {
+            ivOverlayLogo.setImageBitmap(instantLogo)
+            ivOverlayLogo.visibility = View.VISIBLE
+            ivBubbleLogo.setImageBitmap(instantLogo)
+            ivBubbleLogo.visibility = View.VISIBLE
+            bubbleTextGroup.visibility = View.GONE
+        } else {
+            ivOverlayLogo.visibility = View.GONE
+            ivBubbleLogo.visibility = View.GONE
+            bubbleTextGroup.visibility = View.VISIBLE
+        }
+
+        // If Yellow Pages entry specifies a cloud PNG logo, load & upgrade live seamlessly
+        if (info.logoUrl.isNotBlank()) {
+            logoJob?.cancel()
+            logoJob = scope.launch {
+                val cloudBmp = BrandLogoProvider.loadCloudLogoAsync(
+                    this@FloatingOverlayService,
+                    info.logoUrl,
+                    logoPx
+                )
+                if (cloudBmp != null && overlayView != null && currentInfo?.rawNumber == info.rawNumber) {
+                    ivOverlayLogo.setImageBitmap(cloudBmp)
+                    ivOverlayLogo.visibility = View.VISIBLE
+                    ivBubbleLogo.setImageBitmap(cloudBmp)
+                    ivBubbleLogo.visibility = View.VISIBLE
+                    bubbleTextGroup.visibility = View.GONE
+                }
+            }
+        }
+
         if (info.isLoadingOnline) {
             val baseHint = if (info.tag.isNotBlank()) "${info.tag} · " else ""
             tvTagDetail.text = "${baseHint}正在联网核查陌生号码标记..."
@@ -841,6 +889,7 @@ class FloatingOverlayService : Service() {
         handler.removeCallbacks(hideRunnable)
         stopCallMonitoring()
         lookupJob?.cancel()
+        logoJob?.cancel()
         scope.cancel()
         removeOverlay()
         super.onDestroy()

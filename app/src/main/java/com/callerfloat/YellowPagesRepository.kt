@@ -15,7 +15,8 @@ data class YellowPageEntry(
     val display: String,
     val category: String,
     val desc: String,
-    val keywords: String
+    val keywords: String,
+    val logo: String = ""
 )
 
 data class YellowPagesStatus(
@@ -160,7 +161,8 @@ object YellowPagesRepository {
                 val category = o.optString("category").trim().ifEmpty { "其他服务" }
                 val desc = o.optString("desc").trim()
                 val keywords = o.optString("keywords").trim()
-                val entry = YellowPageEntry(name, num, display, category, desc, keywords)
+                val logo = o.optString("logo").trim()
+                val entry = YellowPageEntry(name, num, display, category, desc, keywords, logo)
                 items.add(entry)
                 if (!byNumber.containsKey(num)) {
                     byNumber[num] = entry

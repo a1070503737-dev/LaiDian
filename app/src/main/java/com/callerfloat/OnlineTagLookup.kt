@@ -107,24 +107,29 @@ object OnlineTagLookup {
 
         // 3. Updatable offline spam/scam/service database
         val dbMatch = SpamDatabase.lookup(context, rawNumber, clean)
+        val ypEntry = YellowPagesRepository.lookupByNumber(context, clean)
         if (dbMatch != null && dbMatch.isExact) {
             return base.copy(
                 tag = dbMatch.tag,
                 source = "防诈/服务号码库",
                 risk = dbMatch.risk,
-                isLoadingOnline = false
+                isLoadingOnline = false,
+                logoUrl = ypEntry?.logo.orEmpty(),
+                brandCategory = ypEntry?.category.orEmpty()
             )
         }
 
         // 3.5 Updatable Life Yellow Pages exact match
-        YellowPagesRepository.lookupByNumber(context, clean)?.let { yp ->
+        ypEntry?.let { yp ->
             val detail = if (yp.desc.isNotBlank()) "${yp.name} · ${yp.desc}" else yp.name
             return base.copy(
                 location = "官方生活黄页 · ${yp.category}",
                 tag = detail,
                 source = "生活黄页库",
                 risk = RiskLevel.SERVICE,
-                isLoadingOnline = false
+                isLoadingOnline = false,
+                logoUrl = yp.logo,
+                brandCategory = yp.category
             )
         }
 

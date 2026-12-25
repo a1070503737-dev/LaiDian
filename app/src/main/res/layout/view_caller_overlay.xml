@@ -67,31 +67,55 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/tvNumber"
+        <!-- 号码 + 归属地（有品牌时左侧显示公司 Logo） -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:letterSpacing="0.02"
-            android:text="152 3177 7033"
-            android:textColor="#F8FAFC"
-            android:textSize="22sp"
-            android:textStyle="bold" />
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/tvLocation"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:text="河北沧州 · 中国移动"
-            android:textColor="#CBD5E1"
-            android:textSize="14sp" />
+            <ImageView
+                android:id="@+id/ivOverlayLogo"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:layout_marginEnd="12dp"
+                android:contentDescription="公司Logo"
+                android:scaleType="fitCenter"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvNumber"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.02"
+                    android:text="152 3177 7033"
+                    android:textColor="#F8FAFC"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvLocation"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="河北沧州 · 中国移动"
+                    android:textColor="#CBD5E1"
+                    android:textSize="14sp" />
+            </LinearLayout>
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tvTagDetail"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="7dp"
             android:text="正在联网查询陌生号码标记..."
             android:textColor="#93C5FD"
             android:textSize="13sp"
@@ -107,40 +131,55 @@
             android:textSize="10sp" />
     </LinearLayout>
 
-    <!-- 收起态：贴边浮窗球 -->
-    <LinearLayout
+    <!-- 收起态：贴边浮窗球（命中黄页/品牌时直接显示公司圆形 Logo） -->
+    <FrameLayout
         android:id="@+id/bubbleRoot"
         android:layout_width="56dp"
         android:layout_height="56dp"
         android:background="@drawable/bg_overlay_bubble"
         android:elevation="12dp"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:padding="4dp"
         android:visibility="gone">
 
-        <TextView
-            android:id="@+id/tvBubbleIcon"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:includeFontPadding="false"
-            android:text="↙"
-            android:textColor="#86EFAC"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+        <ImageView
+            android:id="@+id/ivBubbleLogo"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="公司浮窗球Logo"
+            android:padding="2.5dp"
+            android:scaleType="fitCenter"
+            android:visibility="gone" />
 
-        <TextView
-            android:id="@+id/tvBubbleLabel"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="1dp"
-            android:ellipsize="end"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:text="来电"
-            android:textColor="#F8FAFC"
-            android:textSize="10sp"
-            android:textStyle="bold" />
-    </LinearLayout>
+        <LinearLayout
+            android:id="@+id/bubbleTextGroup"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="4dp">
+
+            <TextView
+                android:id="@+id/tvBubbleIcon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:text="↙"
+                android:textColor="#86EFAC"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvBubbleLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="来电"
+                android:textColor="#F8FAFC"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </FrameLayout>
 
 </FrameLayout>

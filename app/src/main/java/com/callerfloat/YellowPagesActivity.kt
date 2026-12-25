@@ -15,6 +15,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -56,6 +57,7 @@ class YellowPagesActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.btnBack).setOnClickListener { finish() }
 
         adapter = YellowPageAdapter(
+            scope = uiScope,
             onDial = { entry -> dialNumber(entry) },
             onCopy = { entry -> copyNumber(entry) }
         )
@@ -191,6 +193,7 @@ class YellowPagesActivity : AppCompatActivity() {
     }
 
     private class YellowPageAdapter(
+        private val scope: CoroutineScope,
         private val onDial: (YellowPageEntry) -> Unit,
         private val onCopy: (YellowPageEntry) -> Unit
     ) : RecyclerView.Adapter<YellowPageAdapter.VH>() {
@@ -203,12 +206,14 @@ class YellowPagesActivity : AppCompatActivity() {
         }
 
         class VH(v: View) : RecyclerView.ViewHolder(v) {
+            val ivLogo: ImageView = v.findViewById(R.id.ivYpLogo)
             val tvName: TextView = v.findViewById(R.id.tvYpName)
             val tvCategory: TextView = v.findViewById(R.id.tvYpCategory)
             val tvDesc: TextView = v.findViewById(R.id.tvYpDesc)
             val tvNumber: TextView = v.findViewById(R.id.tvYpNumber)
             val btnCopy: Button = v.findViewById(R.id.btnYpCopy)
             val btnDial: Button = v.findViewById(R.id.btnYpDial)
+            var boundKey: String = ""
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -218,10 +223,40 @@ class YellowPagesActivity : AppCompatActivity() {
 
         override fun onBindViewHolder(holder: VH, position: Int) {
             val item = items[position]
+            val ctx = holder.itemView.context
+            holder.boundKey = "${item.number}_${item.name}"
             holder.tvName.text = item.name
             holder.tvCategory.text = item.category
             holder.tvDesc.text = item.desc.ifBlank { "官方服务热线" }
             holder.tvNumber.text = item.display
+
+            val logoPx = (42f * ctx.resources.displayMetrics.density).toInt().coerceAtLeast(96)
+            val bmp = BrandLogoProvider.getLogoSync(
+                context = ctx,
+                cleanNumber = item.number,
+                tagOrName = item.name,
+                logoUrl = item.logo,
+                category = item.category,
+                sizePx = logoPx
+            )
+            if (bmp != null) {
+                holder.ivLogo.setImageBitmap(bmp)
+                holder.ivLogo.visibility = View.VISIBLE
+            } else {
+                holder.ivLogo.visibility = View.GONE
+            }
+
+            if (item.logo.isNotBlank()) {
+                val expectedKey = holder.boundKey
+                scope.launch {
+                    val cloudBmp = BrandLogoProvider.loadCloudLogoAsync(ctx, item.logo, logoPx)
+                    if (cloudBmp != null && holder.boundKey == expectedKey) {
+                        holder.ivLogo.setImageBitmap(cloudBmp)
+                        holder.ivLogo.visibility = View.VISIBLE
+                    }
+                }
+            }
+
             holder.btnDial.setOnClickListener { onDial(item) }
             holder.btnCopy.setOnClickListener { onCopy(item) }
             holder.itemView.setOnClickListener { onDial(item) }

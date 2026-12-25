@@ -20,7 +20,9 @@ data class CallerInfo(
     val tag: String,
     val source: String,
     val risk: RiskLevel,
-    val isLoadingOnline: Boolean = false
+    val isLoadingOnline: Boolean = false,
+    val logoUrl: String = "",
+    val brandCategory: String = ""
 )
 
 object PhoneGeoLookup {
