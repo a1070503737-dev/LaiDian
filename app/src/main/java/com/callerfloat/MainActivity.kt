@@ -558,6 +558,14 @@ class MainActivity : AppCompatActivity() {
         val hasBattery = pm?.isIgnoringBatteryOptimizations(packageName) == true
         val hasUsage = FloatingOverlayService.hasUsageStatsPermission(this)
         val hasNotifListener = CallNotificationListener.isPermissionGranted(this)
+        if (hasNotifListener && !CallNotificationListener.isBound()) {
+            CallNotificationListener.ensureRebound(this)
+        }
+        val notifStatusText = when {
+            !hasNotifListener -> "⬜ 未开启"
+            CallNotificationListener.isBound() -> "✅ 已开启（监听已就绪）"
+            else -> "✅ 已授权（正在绑定监听）"
+        }
 
         val mark = { ok: Boolean -> if (ok) "✅ 已开启" else "⬜ 未开启" }
         tvPermStatus.text = buildString {
@@ -566,7 +574,7 @@ class MainActivity : AppCompatActivity() {
             appendLine("• 通话状态/联系人权限：${mark(hasPhone && hasContacts)}")
             appendLine("• 电池不受限制（防后台被杀）：${mark(hasBattery)}")
             appendLine("• 切出通话自动变球（使用情况）：${mark(hasUsage)}")
-            append("• 去电精确接通计时（通知读取）：${mark(hasNotifListener)}")
+            append("• 去电精确接通计时（通知读取）：$notifStatusText")
         }
         tvHistory.text = OnlineTagLookup.getHistoryText(this)
         refreshDbStatus()

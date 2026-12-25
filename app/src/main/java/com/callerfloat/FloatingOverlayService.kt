@@ -122,10 +122,10 @@ class FloatingOverlayService : Service() {
             }
         }
 
-        fun notifyCallConnected(connectedEpochMs: Long) {
+        fun notifyCallConnectedElapsed(connectedElapsedBase: Long) {
             val running = activeInstance ?: return
             running.handler.post {
-                running.onExactCallConnected(connectedEpochMs)
+                running.onExactCallConnectedElapsed(connectedElapsedBase)
             }
         }
     }
@@ -157,6 +157,7 @@ class FloatingOverlayService : Service() {
     private var hasSeenActiveCall: Boolean = false
     private var callEnded: Boolean = false
     private var callPhase: CallPhase = CallPhase.WAITING
+    private var callStartedElapsed: Long = 0L
     private var callConnectedAt: Long = 0L
     private var finalDurationSec: Long = -1L
     private var idlePollsWithoutCall: Int = 0
@@ -208,10 +209,10 @@ class FloatingOverlayService : Service() {
                         // Incoming call: OFFHOOK means user just answered
                         transitionToActive()
                     } else {
-                        // Outgoing call (or syncing exact timestamp): wait for system call notification chronometer
-                        val connectedWhen = CallNotificationListener.queryConnectedEpochMs()
-                        if (connectedWhen != null) {
-                            onExactCallConnected(connectedWhen)
+                        // Outgoing call: wait for system call notification chronometer / RemoteViews timer
+                        val connectedBase = CallNotificationListener.queryConnectedElapsedBase(this@FloatingOverlayService)
+                        if (connectedBase != null) {
+                            onExactCallConnectedElapsed(connectedBase)
                         }
                     }
                 }
@@ -274,6 +275,7 @@ class FloatingOverlayService : Service() {
         hasSeenActiveCall = false
         callEnded = false
         callPhase = CallPhase.WAITING
+        callStartedElapsed = SystemClock.elapsedRealtime()
         callConnectedAt = 0L
         finalDurationSec = -1L
         idlePollsWithoutCall = 0
@@ -346,9 +348,9 @@ class FloatingOverlayService : Service() {
                         transitionToActive()
                     } else {
                         // Outgoing call dialing starts in OFFHOOK; keep WAITING until remote actually answers
-                        val connectedWhen = CallNotificationListener.queryConnectedEpochMs()
-                        if (connectedWhen != null) {
-                            onExactCallConnected(connectedWhen)
+                        val connectedBase = CallNotificationListener.queryConnectedElapsedBase(this)
+                        if (connectedBase != null) {
+                            onExactCallConnectedElapsed(connectedBase)
                         }
                     }
                 }
@@ -361,22 +363,23 @@ class FloatingOverlayService : Service() {
         }
     }
 
-    private fun onExactCallConnected(connectedEpochMs: Long) {
+    private fun onExactCallConnectedElapsed(connectedElapsedBase: Long) {
         if (overlayView == null || currentIsTest || callEnded) return
-        if (connectedEpochMs < lastShownAt - 3000L) return
-        val deltaFromNow = (System.currentTimeMillis() - connectedEpochMs).coerceIn(0L, 3_600_000L)
-        val exactElapsedBase = SystemClock.elapsedRealtime() - deltaFromNow
+        // Reject stale timer bases from a previous call before this call started
+        if (connectedElapsedBase < callStartedElapsed - 5000L) return
+        val nowElapsed = SystemClock.elapsedRealtime()
+        val clampedBase = connectedElapsedBase.coerceAtMost(nowElapsed)
         if (callPhase == CallPhase.WAITING) {
             hasSeenActiveCall = true
             callPhase = CallPhase.ACTIVE
-            callConnectedAt = exactElapsedBase
+            callConnectedAt = clampedBase
             finalDurationSec = -1L
             renderCallPhase()
             stopTimerTick()
             handler.postDelayed(timerTickRunnable, 1000L)
         } else if (callPhase == CallPhase.ACTIVE) {
-            // Re-sync cleanly if within a couple seconds of system chronometer
-            callConnectedAt = exactElapsedBase
+            // Re-sync cleanly with Samsung system chronometer
+            callConnectedAt = clampedBase
             renderCallPhase()
         }
     }
@@ -427,7 +430,9 @@ class FloatingOverlayService : Service() {
             if (!currentIsOutgoing && initialState == TelephonyManager.CALL_STATE_OFFHOOK) {
                 transitionToActive()
             } else {
-                CallNotificationListener.queryConnectedEpochMs()?.let { onExactCallConnected(it) }
+                CallNotificationListener.queryConnectedElapsedBase(this)?.let {
+                    onExactCallConnectedElapsed(it)
+                }
             }
         }
         handler.postDelayed(callMonitorRunnable, 400L)
