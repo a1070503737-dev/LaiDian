@@ -240,14 +240,18 @@ object PhoneGeoLookup {
             }
         }
 
+        val trimmedRaw = rawNumber.trim()
+        val isIntl = (trimmedRaw.startsWith("+") && !trimmedRaw.startsWith("+86")) ||
+            (trimmedRaw.startsWith("00") && !trimmedRaw.startsWith("0086") && clean.length >= 8)
+
         return CallerInfo(
             rawNumber = clean,
             formattedNumber = formatted,
-            location = if (rawNumber.startsWith("+") && !rawNumber.startsWith("+86")) "境外/国际来电" else "未知归属地",
+            location = if (isIntl) "境外/国际来电" else "未知归属地",
             carrier = "",
-            tag = if (rawNumber.startsWith("+") && !rawNumber.startsWith("+86")) "境外号码 · 谨防诈骗" else "",
+            tag = if (isIntl) "境外号码 · 谨防诈骗" else "",
             source = "基础识别",
-            risk = if (rawNumber.startsWith("+") && !rawNumber.startsWith("+86")) RiskLevel.DANGER else RiskLevel.NORMAL
+            risk = if (isIntl) RiskLevel.DANGER else RiskLevel.NORMAL
         )
     }
 

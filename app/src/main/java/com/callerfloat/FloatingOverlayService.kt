@@ -9,11 +9,13 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -23,6 +25,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.hypot
 
 class FloatingOverlayService : Service() {
 
@@ -36,6 +40,8 @@ class FloatingOverlayService : Service() {
         private const val EXTRA_IS_OUTGOING = "extra_is_outgoing"
         private const val EXTRA_DELAY_MS = "extra_delay_ms"
         private const val KEY_Y = "overlay_y"
+        private const val KEY_BUBBLE_X = "bubble_x"
+        private const val KEY_BUBBLE_Y = "bubble_y"
 
         fun show(context: Context, number: String, isTest: Boolean, isOutgoing: Boolean = false) {
             if (!Settings.canDrawOverlays(context)) return
@@ -68,6 +74,12 @@ class FloatingOverlayService : Service() {
     private var lookupJob: Job? = null
     private var lastShownNumber: String? = null
     private var lastShownAt: Long = 0L
+
+    private var isCollapsed: Boolean = false
+    private var expandedAt: Long = 0L
+    private var currentIsTest: Boolean = false
+    private var currentInfo: CallerInfo? = null
+    private var currentIsOutgoing: Boolean = false
 
     private val hideRunnable = Runnable {
         removeOverlay()
@@ -105,22 +117,31 @@ class FloatingOverlayService : Service() {
         }
         lastShownNumber = clean
         lastShownAt = now
+        currentIsTest = isTest
+        currentIsOutgoing = isOutgoing
 
         handler.removeCallbacks(hideRunnable)
         lookupJob?.cancel()
 
         // 1. Instant offline lookup (<5ms)
         val instant = OnlineTagLookup.lookupInstant(this, rawNumber)
+        currentInfo = instant
         ensureOverlayView()
+        if (isCollapsed) {
+            expandFromBubble(resetTimer = false)
+        } else {
+            expandedAt = SystemClock.elapsedRealtime()
+        }
         renderInfo(instant, isOutgoing)
 
-        // Auto-hide safety timer: 12s for test preview, 65s max for active call
-        handler.postDelayed(hideRunnable, if (isTest) 12_000L else 65_000L)
+        // Auto-hide safety timer: 25s for test preview (enough time to try bubble toggle), 65s max for active call
+        handler.postDelayed(hideRunnable, if (isTest) 25_000L else 65_000L)
 
         // 2. Async online lookup for spam/courier/enterprise tag
         if (instant.isLoadingOnline) {
             lookupJob = scope.launch {
                 val enriched = OnlineTagLookup.enrichOnline(this@FloatingOverlayService, instant)
+                currentInfo = enriched
                 renderInfo(enriched, isOutgoing)
                 OnlineTagLookup.appendHistory(this@FloatingOverlayService, enriched, isOutgoing)
             }
@@ -129,27 +150,68 @@ class FloatingOverlayService : Service() {
         }
     }
 
+    @Suppress("DEPRECATION")
+    private fun expandedFlags(): Int =
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
+            WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+            WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+
+    @Suppress("DEPRECATION")
+    private fun collapsedFlags(): Int =
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+            WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+
+    private fun cardWidthPx(): Int {
+        val dm = resources.displayMetrics
+        return (dm.widthPixels - (28f * dm.density).toInt()).coerceAtLeast((240f * dm.density).toInt())
+    }
+
+    private fun bubbleSizePx(): Int = (56f * resources.displayMetrics.density).toInt()
+    private fun edgeMarginPx(): Int = (10f * resources.displayMetrics.density).toInt()
+
     private fun ensureOverlayView() {
         if (overlayView != null) return
         val windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         wm = windowManager
 
         val view = LayoutInflater.from(this).inflate(R.layout.view_caller_overlay, null)
-        val savedY = getSharedPreferences(PREF_UI, MODE_PRIVATE).getInt(KEY_Y, 260)
+        val overlayRoot = view.findViewById<LinearLayout>(R.id.overlayRoot)
+        val bubbleRoot = view.findViewById<LinearLayout>(R.id.bubbleRoot)
+        val prefs = getSharedPreferences(PREF_UI, MODE_PRIVATE)
+        val savedY = prefs.getInt(KEY_Y, 260)
+        val touchSlop = ViewConfiguration.get(this).scaledTouchSlop
 
-        @Suppress("DEPRECATION")
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
+            cardWidthPx(),
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            expandedFlags(),
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            x = 0
             y = savedY
+        }
+
+        // Tap outside the expanded card -> collapse into floating bubble
+        view.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_OUTSIDE &&
+                !isCollapsed &&
+                (SystemClock.elapsedRealtime() - expandedAt) > 280L
+            ) {
+                collapseToBubble()
+                true
+            } else {
+                false
+            }
+        }
+
+        view.findViewById<TextView>(R.id.btnMinimize).setOnClickListener {
+            collapseToBubble()
         }
 
         view.findViewById<TextView>(R.id.btnClose).setOnClickListener {
@@ -158,26 +220,94 @@ class FloatingOverlayService : Service() {
             stopSelf()
         }
 
-        // Allow vertical dragging and persist user's preferred Y offset
-        var initialY = 0
-        var initialTouchY = 0f
-        view.setOnTouchListener { _, event ->
+        // Expanded card: vertical dragging & persist preferred Y offset
+        var cardInitialY = 0
+        var cardInitialTouchY = 0f
+        var cardMoved = false
+        overlayRoot.setOnTouchListener { _, event ->
+            if (isCollapsed) return@setOnTouchListener false
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
-                    initialY = params.y
-                    initialTouchY = event.rawY
+                    cardInitialY = params.y
+                    cardInitialTouchY = event.rawY
+                    cardMoved = false
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    params.y = (initialY + (event.rawY - initialTouchY).toInt()).coerceAtLeast(60)
-                    try {
-                        windowManager.updateViewLayout(view, params)
-                    } catch (_: Exception) {
+                    val dy = event.rawY - cardInitialTouchY
+                    if (!cardMoved && abs(dy) > touchSlop) {
+                        cardMoved = true
+                    }
+                    if (cardMoved) {
+                        val maxY = (resources.displayMetrics.heightPixels - 180).coerceAtLeast(120)
+                        params.y = (cardInitialY + dy.toInt()).coerceIn(60, maxY)
+                        safeUpdateLayout(view, params)
                     }
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    getSharedPreferences(PREF_UI, MODE_PRIVATE).edit().putInt(KEY_Y, params.y).apply()
+                    if (cardMoved) {
+                        prefs.edit().putInt(KEY_Y, params.y).apply()
+                    }
+                    true
+                }
+                else -> false
+            }
+        }
+
+        // Floating bubble: tap to expand, drag to move & snap to left/right edge
+        var bubbleStartX = 0
+        var bubbleStartY = 0
+        var bubbleDownRawX = 0f
+        var bubbleDownRawY = 0f
+        var bubbleMoved = false
+        bubbleRoot.setOnTouchListener { _, event ->
+            if (!isCollapsed) return@setOnTouchListener false
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    bubbleStartX = params.x
+                    bubbleStartY = params.y
+                    bubbleDownRawX = event.rawX
+                    bubbleDownRawY = event.rawY
+                    bubbleMoved = false
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.rawX - bubbleDownRawX
+                    val dy = event.rawY - bubbleDownRawY
+                    if (!bubbleMoved && hypot(dx.toDouble(), dy.toDouble()) > touchSlop) {
+                        bubbleMoved = true
+                    }
+                    if (bubbleMoved) {
+                        val dm = resources.displayMetrics
+                        val size = bubbleSizePx()
+                        val maxX = (dm.widthPixels - size).coerceAtLeast(0)
+                        val maxY = (dm.heightPixels - size - 60).coerceAtLeast(60)
+                        params.x = (bubbleStartX + dx.toInt()).coerceIn(0, maxX)
+                        params.y = (bubbleStartY + dy.toInt()).coerceIn(60, maxY)
+                        safeUpdateLayout(view, params)
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (!bubbleMoved) {
+                        expandFromBubble(resetTimer = true)
+                    } else {
+                        val dm = resources.displayMetrics
+                        val size = bubbleSizePx()
+                        val margin = edgeMarginPx()
+                        val centerX = params.x + size / 2
+                        params.x = if (centerX < dm.widthPixels / 2) {
+                            margin
+                        } else {
+                            (dm.widthPixels - size - margin).coerceAtLeast(margin)
+                        }
+                        safeUpdateLayout(view, params)
+                        prefs.edit()
+                            .putInt(KEY_BUBBLE_X, params.x)
+                            .putInt(KEY_BUBBLE_Y, params.y)
+                            .apply()
+                    }
                     true
                 }
                 else -> false
@@ -188,6 +318,89 @@ class FloatingOverlayService : Service() {
             windowManager.addView(view, params)
             overlayView = view
             layoutParams = params
+            isCollapsed = false
+            expandedAt = SystemClock.elapsedRealtime()
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun collapseToBubble() {
+        val view = overlayView ?: return
+        val params = layoutParams ?: return
+        if (isCollapsed) return
+
+        isCollapsed = true
+        val overlayRoot = view.findViewById<LinearLayout>(R.id.overlayRoot)
+        val bubbleRoot = view.findViewById<LinearLayout>(R.id.bubbleRoot)
+        overlayRoot.visibility = View.GONE
+        bubbleRoot.visibility = View.VISIBLE
+
+        val dm = resources.displayMetrics
+        val size = bubbleSizePx()
+        val margin = edgeMarginPx()
+        val prefs = getSharedPreferences(PREF_UI, MODE_PRIVATE)
+        val defaultX = (dm.widthPixels - size - margin).coerceAtLeast(margin)
+        val savedBubbleX = prefs.getInt(KEY_BUBBLE_X, -1)
+        val savedBubbleY = prefs.getInt(KEY_BUBBLE_Y, -1)
+        val cardY = prefs.getInt(KEY_Y, 260)
+
+        params.width = WindowManager.LayoutParams.WRAP_CONTENT
+        params.height = WindowManager.LayoutParams.WRAP_CONTENT
+        params.gravity = Gravity.TOP or Gravity.START
+        params.flags = collapsedFlags()
+        params.x = if (savedBubbleX >= 0) {
+            savedBubbleX.coerceIn(margin, defaultX)
+        } else {
+            defaultX
+        }
+        val maxY = (dm.heightPixels - size - 80).coerceAtLeast(60)
+        params.y = (if (savedBubbleY >= 0) savedBubbleY else cardY).coerceIn(60, maxY)
+
+        safeUpdateLayout(view, params)
+
+        bubbleRoot.scaleX = 0.72f
+        bubbleRoot.scaleY = 0.72f
+        bubbleRoot.alpha = 0.7f
+        bubbleRoot.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(150).start()
+    }
+
+    private fun expandFromBubble(resetTimer: Boolean) {
+        val view = overlayView ?: return
+        val params = layoutParams ?: return
+
+        isCollapsed = false
+        expandedAt = SystemClock.elapsedRealtime()
+        val overlayRoot = view.findViewById<LinearLayout>(R.id.overlayRoot)
+        val bubbleRoot = view.findViewById<LinearLayout>(R.id.bubbleRoot)
+        bubbleRoot.visibility = View.GONE
+        overlayRoot.visibility = View.VISIBLE
+
+        val prefs = getSharedPreferences(PREF_UI, MODE_PRIVATE)
+        val savedY = prefs.getInt(KEY_Y, 260)
+
+        params.width = cardWidthPx()
+        params.height = WindowManager.LayoutParams.WRAP_CONTENT
+        params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        params.flags = expandedFlags()
+        params.x = 0
+        params.y = savedY
+
+        safeUpdateLayout(view, params)
+
+        overlayRoot.scaleX = 0.92f
+        overlayRoot.scaleY = 0.92f
+        overlayRoot.alpha = 0.8f
+        overlayRoot.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(150).start()
+
+        if (resetTimer) {
+            handler.removeCallbacks(hideRunnable)
+            handler.postDelayed(hideRunnable, if (currentIsTest) 25_000L else 65_000L)
+        }
+    }
+
+    private fun safeUpdateLayout(view: View, params: WindowManager.LayoutParams) {
+        try {
+            wm?.updateViewLayout(view, params)
         } catch (_: Exception) {
         }
     }
@@ -195,13 +408,17 @@ class FloatingOverlayService : Service() {
     private fun renderInfo(info: CallerInfo, isOutgoing: Boolean) {
         val view = overlayView ?: return
         val root = view.findViewById<LinearLayout>(R.id.overlayRoot)
+        val bubbleRoot = view.findViewById<LinearLayout>(R.id.bubbleRoot)
         val tvBadge = view.findViewById<TextView>(R.id.tvBadge)
         val tvSource = view.findViewById<TextView>(R.id.tvSource)
         val tvNumber = view.findViewById<TextView>(R.id.tvNumber)
         val tvLocation = view.findViewById<TextView>(R.id.tvLocation)
         val tvTagDetail = view.findViewById<TextView>(R.id.tvTagDetail)
+        val tvBubbleIcon = view.findViewById<TextView>(R.id.tvBubbleIcon)
+        val tvBubbleLabel = view.findViewById<TextView>(R.id.tvBubbleLabel)
 
         val dirPrefix = if (isOutgoing) "去电" else "来电"
+        val dirArrow = if (isOutgoing) "↗" else "↙"
         tvNumber.text = info.formattedNumber
         val locText = listOf(info.location, info.carrier).filter { it.isNotBlank() }.joinToString(" · ")
         tvLocation.text = if (locText.isNotBlank()) locText else "未知归属地"
@@ -215,12 +432,27 @@ class FloatingOverlayService : Service() {
             RiskLevel.NORMAL -> Triple("${dirPrefix}识别", Color.parseColor("#86EFAC"), Color.parseColor("#3322C55E"))
         }
 
+        val (bubbleIcon, bubbleText) = when (info.risk) {
+            RiskLevel.DANGER -> "!" to "高危"
+            RiskLevel.WARN -> "?" to "甄别"
+            RiskLevel.SERVICE -> "★" to "官方"
+            RiskLevel.CUSTOM -> "✎" to "备注"
+            RiskLevel.NORMAL -> dirArrow to dirPrefix
+        }
+
         tvBadge.text = badgeLabel
         tvBadge.setTextColor(accentColor)
         (tvBadge.background?.mutate() as? GradientDrawable)?.setColor(pillBg)
 
-        val borderStroke = (root.background?.mutate() as? GradientDrawable)
-        borderStroke?.setStroke((1.5f * resources.displayMetrics.density).toInt(), pillBg)
+        val density = resources.displayMetrics.density
+        (root.background?.mutate() as? GradientDrawable)?.setStroke((1.5f * density).toInt(), pillBg)
+
+        // Update floating bubble appearance simultaneously (even if currently collapsed)
+        tvBubbleIcon.text = bubbleIcon
+        tvBubbleIcon.setTextColor(accentColor)
+        tvBubbleLabel.text = bubbleText
+        tvBubbleLabel.setTextColor(Color.parseColor("#F8FAFC"))
+        (bubbleRoot.background?.mutate() as? GradientDrawable)?.setStroke((2f * density).toInt(), accentColor)
 
         if (info.isLoadingOnline) {
             val baseHint = if (info.tag.isNotBlank()) "${info.tag} · " else ""
@@ -240,6 +472,7 @@ class FloatingOverlayService : Service() {
         }
         overlayView = null
         layoutParams = null
+        isCollapsed = false
     }
 
     override fun onDestroy() {

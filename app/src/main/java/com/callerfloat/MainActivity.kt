@@ -11,20 +11,42 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Button
 import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.google.android.material.materialswitch.MaterialSwitch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var tvPermStatus: TextView
+    private lateinit var tvDbStatus: TextView
     private lateinit var tvHistory: TextView
+    private lateinit var tvVersion: TextView
+    private lateinit var btnCheckUpdate: Button
+    private lateinit var btnUpdateDb: Button
     private lateinit var etTestNumber: EditText
     private lateinit var etCustomNumber: EditText
     private lateinit var etCustomNote: EditText
+
+    private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var updateCheckJob: Job? = null
+    private var dbUpdateJob: Job? = null
+    private var downloadJob: Job? = null
+    private var pendingInstallApk: File? = null
 
     private val requestPermsLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -34,18 +56,57 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.StartActivityForResult()
     ) { refreshStatus() }
 
+    private val requestInstallPermLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        val apk = pendingInstallApk
+        if (apk != null && apk.exists()) {
+            if (packageManager.canRequestPackageInstalls()) {
+                pendingInstallApk = null
+                AppUpdater.installApk(this, apk)
+            } else {
+                Toast.makeText(this, "请允许「安装未知应用」后再安装更新", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        // Preload offline phone.dat on background thread
-        Thread { PhoneGeoLookup.ensureLoaded(applicationContext) }.start()
+        // Preload offline phone.dat and spam_db.json on background thread
+        Thread {
+            PhoneGeoLookup.ensureLoaded(applicationContext)
+            SpamDatabase.ensureLoaded(applicationContext)
+            runOnUiThread { refreshDbStatus() }
+        }.start()
 
         tvPermStatus = findViewById(R.id.tvPermStatus)
+        tvDbStatus = findViewById(R.id.tvDbStatus)
         tvHistory = findViewById(R.id.tvHistory)
+        tvVersion = findViewById(R.id.tvVersion)
+        btnCheckUpdate = findViewById(R.id.btnCheckUpdate)
+        btnUpdateDb = findViewById(R.id.btnUpdateDb)
         etTestNumber = findViewById(R.id.etTestNumber)
         etCustomNumber = findViewById(R.id.etCustomNumber)
         etCustomNote = findViewById(R.id.etCustomNote)
+
+        val currentVersion = AppUpdater.getCurrentVersionName(this)
+        tvVersion.text = "v$currentVersion"
+
+        btnCheckUpdate.setOnClickListener {
+            checkForUpdates(manual = true)
+        }
+
+        btnUpdateDb.setOnClickListener {
+            updateSpamDb(manual = true)
+        }
+
+        // Silent background app update + 24h DB auto-sync on launch
+        checkForUpdates(manual = false)
+        if (SpamDatabase.shouldAutoSync(this)) {
+            updateSpamDb(manual = false)
+        }
 
         val uiPrefs = getSharedPreferences(FloatingOverlayService.PREF_UI, MODE_PRIVATE)
         val swOutgoing = findViewById<MaterialSwitch>(R.id.swOutgoing)
@@ -109,8 +170,8 @@ class MainActivity : AppCompatActivity() {
             triggerTest("95338")
         }
         findViewById<Button>(R.id.btnQuick3).setOnClickListener {
-            etTestNumber.setText("17090012345")
-            triggerTest("17090012345")
+            etTestNumber.setText("009591234567")
+            triggerTest("009591234567")
         }
 
         findViewById<Button>(R.id.btnTestOverlay).setOnClickListener {
@@ -141,6 +202,221 @@ class MainActivity : AppCompatActivity() {
         refreshStatus()
     }
 
+    override fun onDestroy() {
+        updateCheckJob?.cancel()
+        dbUpdateJob?.cancel()
+        downloadJob?.cancel()
+        uiScope.cancel()
+        super.onDestroy()
+    }
+
+    private fun refreshDbStatus() {
+        val s = SpamDatabase.getStatus(this)
+        tvDbStatus.text = buildString {
+            appendLine("• 当前库版本：v${s.version}（更新日期 ${s.updatedAt}）")
+            appendLine("• 收录规模：精确号码 ${s.exactCount} 条 · 高危/营销号段 ${s.prefixCount} 条")
+            append("• 数据来源：${s.sourceLabel} · 最近同步：${s.lastSyncTime}")
+        }
+    }
+
+    private fun updateSpamDb(manual: Boolean) {
+        if (dbUpdateJob?.isActive == true) return
+        if (manual) {
+            btnUpdateDb.isEnabled = false
+            btnUpdateDb.text = "正在同步云端号码库..."
+        }
+        dbUpdateJob = uiScope.launch {
+            val result = SpamDatabase.updateFromCloud(this@MainActivity, force = manual)
+            if (manual) {
+                btnUpdateDb.isEnabled = true
+                btnUpdateDb.text = "立即更新防诈/骚扰号码库"
+            }
+            if (isFinishing || isDestroyed) return@launch
+
+            result.onSuccess { r ->
+                refreshDbStatus()
+                if (manual) {
+                    val msg = if (r.updated) {
+                        "号码库已升级：v${r.oldVersion} → v${r.newVersion}（${r.exactCount + r.prefixCount} 条规则 · ${r.sourceUsed}）"
+                    } else {
+                        "号码库已是最新 v${r.newVersion}（已同步 ${r.exactCount + r.prefixCount} 条规则 · ${r.sourceUsed}）"
+                    }
+                    Toast.makeText(this@MainActivity, msg, Toast.LENGTH_LONG).show()
+                }
+            }.onFailure { err ->
+                if (manual) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "号码库更新失败：${err.message ?: "请检查网络"}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+    }
+
+    private fun checkForUpdates(manual: Boolean) {
+        if (updateCheckJob?.isActive == true) return
+        if (manual) {
+            btnCheckUpdate.isEnabled = false
+            btnCheckUpdate.text = "检查中..."
+        }
+        val currentVersion = AppUpdater.getCurrentVersionName(this)
+        updateCheckJob = uiScope.launch {
+            val result = AppUpdater.checkLatestRelease()
+            if (manual) {
+                btnCheckUpdate.isEnabled = true
+                btnCheckUpdate.text = "检查更新"
+            }
+            if (isFinishing || isDestroyed) return@launch
+
+            result.onSuccess { release ->
+                if (AppUpdater.isNewerVersion(release.versionName, currentVersion)) {
+                    showUpdateAvailableDialog(release, currentVersion)
+                } else if (manual) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "当前已是最新版本 (v$currentVersion)",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }.onFailure { err ->
+                if (manual) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "检查更新失败：${err.message ?: "请检查网络"}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+    }
+
+    private fun showUpdateAvailableDialog(release: ReleaseInfo, currentVersion: String) {
+        val sizeText = AppUpdater.formatFileSize(release.apkSize)
+        val message = buildString {
+            appendLine("当前版本：v$currentVersion  →  最新版本：${release.tagName}")
+            if (sizeText.isNotEmpty()) appendLine("安装包大小：$sizeText")
+            appendLine()
+            append(release.notes)
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("发现新版本 ${release.tagName}")
+            .setMessage(message)
+            .setPositiveButton("立即更新") { _, _ ->
+                startDownloadAndInstall(release)
+            }
+            .setNeutralButton("浏览器下载") { _, _ ->
+                runCatching {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(release.apkUrl)))
+                }
+            }
+            .setNegativeButton("稍后再说", null)
+            .show()
+    }
+
+    private fun startDownloadAndInstall(release: ReleaseInfo) {
+        downloadJob?.cancel()
+
+        val dp = resources.displayMetrics.density
+        val padH = (22 * dp).toInt()
+        val padV = (16 * dp).toInt()
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(padH, padV, padH, padV / 2)
+        }
+        val tvProgress = TextView(this).apply {
+            text = "正在连接 GitHub 下载 ${release.tagName}..."
+            textSize = 14f
+        }
+        val progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            isIndeterminate = true
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = (12 * dp).toInt()
+            }
+        }
+        container.addView(tvProgress)
+        container.addView(progressBar)
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("正在下载更新")
+            .setView(container)
+            .setCancelable(false)
+            .setNegativeButton("取消") { _, _ ->
+                downloadJob?.cancel()
+            }
+            .create()
+        dialog.show()
+
+        downloadJob = uiScope.launch {
+            val result = AppUpdater.downloadApk(this@MainActivity, release.apkUrl) { downloaded, total ->
+                uiScope.launch(Dispatchers.Main) {
+                    if (!dialog.isShowing) return@launch
+                    if (total > 0L) {
+                        val pct = ((downloaded * 100L) / total).toInt().coerceIn(0, 100)
+                        progressBar.isIndeterminate = false
+                        progressBar.progress = pct
+                        tvProgress.text = "已下载 $pct% (${AppUpdater.formatFileSize(downloaded)} / ${AppUpdater.formatFileSize(total)})"
+                    } else {
+                        progressBar.isIndeterminate = true
+                        tvProgress.text = "已下载 ${AppUpdater.formatFileSize(downloaded)}..."
+                    }
+                }
+            }
+
+            withContext(Dispatchers.Main) {
+                if (dialog.isShowing) dialog.dismiss()
+                if (isFinishing || isDestroyed) return@withContext
+
+                result.onSuccess { apkFile ->
+                    launchInstallWithPermissionCheck(apkFile)
+                }.onFailure { err ->
+                    if (err is CancellationException) {
+                        Toast.makeText(this@MainActivity, "已取消下载", Toast.LENGTH_SHORT).show()
+                    } else {
+                        AlertDialog.Builder(this@MainActivity)
+                            .setTitle("下载失败")
+                            .setMessage("${err.message ?: "网络异常"}\n\n可以重试，或改用浏览器打开下载链接。")
+                            .setPositiveButton("重试") { _, _ -> startDownloadAndInstall(release) }
+                            .setNeutralButton("浏览器下载") { _, _ ->
+                                runCatching {
+                                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(release.apkUrl)))
+                                }
+                            }
+                            .setNegativeButton("关闭", null)
+                            .show()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun launchInstallWithPermissionCheck(apkFile: File) {
+        if (!packageManager.canRequestPackageInstalls()) {
+            pendingInstallApk = apkFile
+            AlertDialog.Builder(this)
+                .setTitle("需要安装权限")
+                .setMessage("安装包已下载完成，请允许「来电浮窗」安装未知应用，返回后将自动继续安装。")
+                .setPositiveButton("去开启") { _, _ ->
+                    val intent = Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:$packageName")
+                    )
+                    requestInstallPermLauncher.launch(intent)
+                }
+                .setNegativeButton("取消", null)
+                .show()
+            return
+        }
+        AppUpdater.installApk(this, apkFile)
+    }
+
     private fun triggerTest(number: String) {
         if (!Settings.canDrawOverlays(this)) {
             Toast.makeText(this, "请先点击上方「悬浮窗权限」开启显示在其他应用上层", Toast.LENGTH_LONG).show()
@@ -167,5 +443,6 @@ class MainActivity : AppCompatActivity() {
             append("• 电池不受限制（防后台被杀）：${mark(hasBattery)}")
         }
         tvHistory.text = OnlineTagLookup.getHistoryText(this)
+        refreshDbStatus()
     }
 }

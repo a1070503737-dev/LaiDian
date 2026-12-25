@@ -77,7 +77,8 @@ object OnlineTagLookup {
     }
 
     /**
-     * Step 1: Instant offline lookup (<5ms) combining Custom Note -> Contacts -> phone.dat -> Cache.
+     * Step 1: Instant offline lookup (<5ms) combining:
+     * Custom Note -> Contacts -> Updatable Spam/Scam DB -> Built-in Yellow Pages -> Cache -> phone.dat.
      */
     fun lookupInstant(context: Context, rawNumber: String): CallerInfo {
         val base = PhoneGeoLookup.lookupOffline(context, rawNumber)
@@ -104,19 +105,44 @@ object OnlineTagLookup {
             )
         }
 
-        // 3. Built-in official yellow pages already matched
+        // 3. Updatable offline spam/scam/service database
+        val dbMatch = SpamDatabase.lookup(context, rawNumber, clean)
+        if (dbMatch != null && dbMatch.isExact) {
+            return base.copy(
+                tag = dbMatch.tag,
+                source = "防诈/服务号码库",
+                risk = dbMatch.risk,
+                isLoadingOnline = false
+            )
+        }
+
+        // 4. Built-in official yellow pages already matched
         if (base.source == "内置官方黄页") {
             return base.copy(isLoadingOnline = false)
         }
 
-        // 4. Local online cache
+        // 5. Local online cache (preserve higher risk if DB prefix already flagged DANGER/WARN)
         getCachedTag(context, clean)?.let { (cachedTag, cachedSource) ->
-            val risk = classifyTextRisk(cachedTag, defaultRisk = base.risk)
+            val cachedRisk = classifyTextRisk(cachedTag, defaultRisk = base.risk)
+            val mergedRisk = mergeHigherRisk(cachedRisk, dbMatch?.risk ?: base.risk)
             return base.copy(
                 tag = cachedTag,
                 source = "$cachedSource (缓存)",
-                risk = risk,
+                risk = mergedRisk,
                 isLoadingOnline = false
+            )
+        }
+
+        // 6. Updatable DB prefix rule match (e.g. 0095 scam, 170 virtual, 9521 telemarketing)
+        if (dbMatch != null) {
+            val shouldAlsoQueryWeb = !rawNumber.trim().startsWith("+") &&
+                !rawNumber.trim().startsWith("00") &&
+                clean.length >= 7
+            return base.copy(
+                tag = dbMatch.tag,
+                source = "防诈号段库",
+                risk = mergeHigherRisk(dbMatch.risk, base.risk),
+                isLoadingOnline = shouldAlsoQueryWeb
             )
         }
 
@@ -137,11 +163,11 @@ object OnlineTagLookup {
         if (found != null) {
             val (tagText, srcName) = found
             putCachedTag(context, clean, tagText, srcName)
-            val risk = classifyTextRisk(tagText, defaultRisk = instant.risk)
+            val onlineRisk = classifyTextRisk(tagText, defaultRisk = instant.risk)
             return@withContext instant.copy(
                 tag = tagText,
                 source = srcName,
-                risk = risk,
+                risk = mergeHigherRisk(onlineRisk, instant.risk),
                 isLoadingOnline = false
             )
         }
@@ -150,6 +176,17 @@ object OnlineTagLookup {
             tag = if (instant.tag.isNotBlank()) instant.tag else "暂未查到异常标记",
             isLoadingOnline = false
         )
+    }
+
+    private fun mergeHigherRisk(a: RiskLevel, b: RiskLevel): RiskLevel {
+        fun weight(r: RiskLevel) = when (r) {
+            RiskLevel.DANGER -> 4
+            RiskLevel.WARN -> 3
+            RiskLevel.CUSTOM -> 2
+            RiskLevel.SERVICE -> 1
+            RiskLevel.NORMAL -> 0
+        }
+        return if (weight(a) >= weight(b)) a else b
     }
 
     private fun querySogouMobile(clean: String): Pair<String, String>? {

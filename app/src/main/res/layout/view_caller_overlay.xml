@@ -1,91 +1,145 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/overlayRoot"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginHorizontal="14dp"
-    android:background="@drawable/bg_overlay_card"
-    android:elevation="12dp"
-    android:orientation="vertical"
-    android:paddingHorizontal="18dp"
-    android:paddingVertical="14dp">
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/overlayWrapper"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content">
 
+    <!-- 展开态：来电/去电详情卡片 -->
     <LinearLayout
+        android:id="@+id/overlayRoot"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:background="@drawable/bg_overlay_card"
+        android:elevation="12dp"
+        android:orientation="vertical"
+        android:paddingHorizontal="18dp"
+        android:paddingVertical="14dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_pill"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="3dp"
+                android:text="来电识别"
+                android:textColor="#93C5FD"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvSource"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="离线号段库"
+                android:textColor="#8B949E"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/btnMinimize"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_marginEnd="4dp"
+                android:gravity="center"
+                android:text="—"
+                android:textColor="#9CA3AF"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnClose"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:gravity="center"
+                android:text="✕"
+                android:textColor="#9CA3AF"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
         <TextView
-            android:id="@+id/tvBadge"
-            android:layout_width="wrap_content"
+            android:id="@+id/tvNumber"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_pill"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="3dp"
-            android:text="来电识别"
-            android:textColor="#93C5FD"
-            android:textSize="12sp"
+            android:layout_marginTop="6dp"
+            android:letterSpacing="0.02"
+            android:text="152 3177 7033"
+            android:textColor="#F8FAFC"
+            android:textSize="22sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/tvSource"
-            android:layout_width="0dp"
+            android:id="@+id/tvLocation"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="离线号段库"
-            android:textColor="#8B949E"
-            android:textSize="11sp" />
+            android:layout_marginTop="3dp"
+            android:text="河北沧州 · 中国移动"
+            android:textColor="#CBD5E1"
+            android:textSize="14sp" />
 
         <TextView
-            android:id="@+id/btnClose"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:gravity="center"
-            android:text="✕"
-            android:textColor="#9CA3AF"
+            android:id="@+id/tvTagDetail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="正在联网查询陌生号码标记..."
+            android:textColor="#93C5FD"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="轻点卡片外缩为浮窗球 · 按住可上下拖动"
+            android:textColor="#4B5563"
+            android:textSize="10sp" />
+    </LinearLayout>
+
+    <!-- 收起态：贴边浮窗球 -->
+    <LinearLayout
+        android:id="@+id/bubbleRoot"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:background="@drawable/bg_overlay_bubble"
+        android:elevation="12dp"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="4dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tvBubbleIcon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:includeFontPadding="false"
+            android:text="↙"
+            android:textColor="#86EFAC"
             android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvBubbleLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="来电"
+            android:textColor="#F8FAFC"
+            android:textSize="10sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/tvNumber"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:letterSpacing="0.02"
-        android:text="152 3177 7033"
-        android:textColor="#F8FAFC"
-        android:textSize="22sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/tvLocation"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
-        android:text="河北沧州 · 中国移动"
-        android:textColor="#CBD5E1"
-        android:textSize="14sp" />
-
-    <TextView
-        android:id="@+id/tvTagDetail"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:text="正在联网查询陌生号码标记..."
-        android:textColor="#93C5FD"
-        android:textSize="13sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="按住卡片可上下拖动位置"
-        android:textColor="#4B5563"
-        android:textSize="10sp" />
-</LinearLayout>
+</FrameLayout>
