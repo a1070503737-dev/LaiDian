@@ -34,10 +34,24 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/tvCallStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_pill"
+                android:fontFeatureSettings="tnum"
+                android:paddingHorizontal="9dp"
+                android:paddingVertical="3dp"
+                android:text="● 等待接听"
+                android:textColor="#FCD34D"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
                 android:id="@+id/tvSource"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
@@ -131,55 +145,84 @@
             android:textSize="10sp" />
     </LinearLayout>
 
-    <!-- 收起态：贴边浮窗球（命中黄页/品牌时直接显示公司圆形 Logo） -->
-    <FrameLayout
+    <!-- 收起态：贴边浮窗球 + 底部实时状态/读秒胶囊 -->
+    <LinearLayout
         android:id="@+id/bubbleRoot"
-        android:layout_width="56dp"
-        android:layout_height="56dp"
-        android:background="@drawable/bg_overlay_bubble"
-        android:elevation="12dp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
         android:visibility="gone">
 
-        <ImageView
-            android:id="@+id/ivBubbleLogo"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:contentDescription="公司浮窗球Logo"
-            android:padding="2.5dp"
-            android:scaleType="fitCenter"
-            android:visibility="gone" />
+        <FrameLayout
+            android:id="@+id/bubbleCircle"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:background="@drawable/bg_overlay_bubble"
+            android:elevation="12dp">
 
-        <LinearLayout
-            android:id="@+id/bubbleTextGroup"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            <ImageView
+                android:id="@+id/ivBubbleLogo"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="公司浮窗球Logo"
+                android:padding="2.5dp"
+                android:scaleType="fitCenter"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/bubbleTextGroup"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="4dp">
+
+                <TextView
+                    android:id="@+id/tvBubbleIcon"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:text="↙"
+                    android:textColor="#86EFAC"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvBubbleLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="来电"
+                    android:textColor="#F8FAFC"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/tvBubbleStatusPill"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="-9dp"
+            android:background="@drawable/bg_bubble_status_pill"
+            android:elevation="14dp"
+            android:fontFeatureSettings="tnum"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:minWidth="46dp"
             android:gravity="center"
-            android:orientation="vertical"
-            android:padding="4dp">
-
-            <TextView
-                android:id="@+id/tvBubbleIcon"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:includeFontPadding="false"
-                android:text="↙"
-                android:textColor="#86EFAC"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvBubbleLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:ellipsize="end"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="来电"
-                android:textColor="#F8FAFC"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-    </FrameLayout>
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="2.5dp"
+            android:text="等待中"
+            android:textColor="#FCD34D"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
 </FrameLayout>

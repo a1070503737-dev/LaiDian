@@ -114,6 +114,19 @@ class FloatingOverlayService : Service() {
             } catch (_: Exception) {
             }
         }
+
+        fun notifyPhoneState(state: Int) {
+            val running = activeInstance ?: return
+            running.handler.post {
+                running.handleExternalCallState(state)
+            }
+        }
+    }
+
+    private enum class CallPhase {
+        WAITING,
+        ACTIVE,
+        ENDED
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -133,9 +146,12 @@ class FloatingOverlayService : Service() {
     private var currentInfo: CallerInfo? = null
     private var currentIsOutgoing: Boolean = false
 
-    // Active call lifecycle tracking for reliable 3s post-hangup dismissal
+    // Active call lifecycle tracking for reliable 3s post-hangup dismissal & live timer
     private var hasSeenActiveCall: Boolean = false
     private var callEnded: Boolean = false
+    private var callPhase: CallPhase = CallPhase.WAITING
+    private var callConnectedAt: Long = 0L
+    private var finalDurationSec: Long = -1L
     private var idlePollsWithoutCall: Int = 0
     private var lastUsageEventTs: Long = 0L
     private var isUserOnCallUi: Boolean = true
@@ -143,8 +159,29 @@ class FloatingOverlayService : Service() {
 
     private val hideRunnable = Runnable {
         stopCallMonitoring()
+        stopTimerTick()
         removeOverlay()
         stopSelf()
+    }
+
+    private val timerTickRunnable = object : Runnable {
+        override fun run() {
+            if (overlayView == null || callPhase != CallPhase.ACTIVE) return
+            renderCallPhase()
+            handler.postDelayed(this, 1000L)
+        }
+    }
+
+    private val testActiveRunnable = Runnable {
+        if (overlayView != null && currentIsTest && callPhase == CallPhase.WAITING) {
+            transitionToActive()
+        }
+    }
+
+    private val testEndRunnable = Runnable {
+        if (overlayView != null && currentIsTest && callPhase != CallPhase.ENDED) {
+            transitionToEnded(delayMs = 3000L, allowTest = true)
+        }
     }
 
     private val callMonitorRunnable = object : Runnable {
@@ -154,10 +191,14 @@ class FloatingOverlayService : Service() {
             // Auto-collapse into floating bubble when user leaves the call UI (e.g. Home / other app)
             checkLeftCallUiAndCollapse()
 
-            val active = isCallCurrentlyActive()
+            val state = getCurrentCallState()
+            val active = state != TelephonyManager.CALL_STATE_IDLE || isCallCurrentlyActive()
             if (active) {
                 hasSeenActiveCall = true
                 idlePollsWithoutCall = 0
+                if (state == TelephonyManager.CALL_STATE_OFFHOOK && callPhase == CallPhase.WAITING) {
+                    transitionToActive()
+                }
             } else {
                 if (hasSeenActiveCall) {
                     // Call just transitioned from active/ringing/dialing -> idle
@@ -216,10 +257,16 @@ class FloatingOverlayService : Service() {
         currentIsOutgoing = isOutgoing
         hasSeenActiveCall = false
         callEnded = false
+        callPhase = CallPhase.WAITING
+        callConnectedAt = 0L
+        finalDurationSec = -1L
         idlePollsWithoutCall = 0
         isUserOnCallUi = if (isTest) true else detectInitialOnCallUi()
 
         handler.removeCallbacks(hideRunnable)
+        handler.removeCallbacks(testActiveRunnable)
+        handler.removeCallbacks(testEndRunnable)
+        stopTimerTick()
         stopCallMonitoring()
         lookupJob?.cancel()
         logoJob?.cancel()
@@ -237,12 +284,14 @@ class FloatingOverlayService : Service() {
             updateHintText()
         }
         renderInfo(instant, isOutgoing)
+        renderCallPhase()
 
         if (isTest) {
-            // Test preview auto-hides after 25s
-            handler.postDelayed(hideRunnable, 25_000L)
+            // Test preview: 3s waiting -> live counting -> 3s ended -> auto-close at 25s
+            handler.postDelayed(testActiveRunnable, 3_000L)
+            handler.postDelayed(testEndRunnable, 22_000L)
         } else {
-            // Start multi-source call-end monitoring (auto-closes 3s after hangup)
+            // Start multi-source call-end & answer monitoring (auto-closes 3s after hangup)
             startCallMonitoring()
             // Generous fallback safety ceiling (10 min max) so long calls never vanish early
             handler.postDelayed(hideRunnable, 600_000L)
@@ -261,24 +310,78 @@ class FloatingOverlayService : Service() {
         }
     }
 
-    private fun onCallEnded(delayMs: Long = 3000L) {
+    private fun handleExternalCallState(state: Int) {
+        if (overlayView == null || currentIsTest || callEnded) return
+        when (state) {
+            TelephonyManager.CALL_STATE_RINGING -> {
+                hasSeenActiveCall = true
+                idlePollsWithoutCall = 0
+                if (callPhase != CallPhase.ACTIVE) {
+                    callPhase = CallPhase.WAITING
+                    renderCallPhase()
+                }
+            }
+            TelephonyManager.CALL_STATE_OFFHOOK -> {
+                hasSeenActiveCall = true
+                idlePollsWithoutCall = 0
+                if (callPhase == CallPhase.WAITING) {
+                    transitionToActive()
+                }
+            }
+            TelephonyManager.CALL_STATE_IDLE -> {
+                if (hasSeenActiveCall && !isCallCurrentlyActive()) {
+                    onCallEnded(3000L)
+                }
+            }
+        }
+    }
+
+    private fun transitionToActive() {
+        if (callPhase == CallPhase.ACTIVE || callPhase == CallPhase.ENDED) return
+        callPhase = CallPhase.ACTIVE
+        callConnectedAt = SystemClock.elapsedRealtime()
+        finalDurationSec = -1L
+        renderCallPhase()
+        stopTimerTick()
+        handler.postDelayed(timerTickRunnable, 1000L)
+    }
+
+    private fun transitionToEnded(delayMs: Long, allowTest: Boolean = false) {
         if (overlayView == null) {
             stopSelf()
             return
         }
-        if (currentIsTest) return
+        if (currentIsTest && !allowTest) return
         if (callEnded) return
+        if (callPhase == CallPhase.ACTIVE && callConnectedAt > 0L) {
+            finalDurationSec = ((SystemClock.elapsedRealtime() - callConnectedAt) / 1000L).coerceAtLeast(0L)
+        }
         callEnded = true
+        callPhase = CallPhase.ENDED
+        stopTimerTick()
         stopCallMonitoring()
+        renderCallPhase()
         handler.removeCallbacks(hideRunnable)
         handler.postDelayed(hideRunnable, delayMs)
+    }
+
+    private fun stopTimerTick() {
+        handler.removeCallbacks(timerTickRunnable)
+    }
+
+    private fun onCallEnded(delayMs: Long = 3000L) {
+        transitionToEnded(delayMs, allowTest = false)
     }
 
     private fun startCallMonitoring() {
         stopCallMonitoring()
         lastUsageEventTs = System.currentTimeMillis()
-        if (isCallCurrentlyActive()) {
+        val initialState = getCurrentCallState()
+        if (initialState != TelephonyManager.CALL_STATE_IDLE || isCallCurrentlyActive()) {
             hasSeenActiveCall = true
+            if (initialState == TelephonyManager.CALL_STATE_OFFHOOK) {
+                transitionToActive()
+            }
         }
         handler.postDelayed(callMonitorRunnable, 400L)
 
@@ -301,19 +404,7 @@ class FloatingOverlayService : Service() {
                 try {
                     val cb = object : TelephonyCallback(), TelephonyCallback.CallStateListener {
                         override fun onCallStateChanged(state: Int) {
-                            when (state) {
-                                TelephonyManager.CALL_STATE_RINGING,
-                                TelephonyManager.CALL_STATE_OFFHOOK -> {
-                                    hasSeenActiveCall = true
-                                    idlePollsWithoutCall = 0
-                                }
-                                TelephonyManager.CALL_STATE_IDLE -> {
-                                    // Verify all SIMs are idle before scheduling 3s close
-                                    if (hasSeenActiveCall && !isCallCurrentlyActive()) {
-                                        onCallEnded(3000L)
-                                    }
-                                }
-                            }
+                            handleExternalCallState(state)
                         }
                     }
                     tm.registerTelephonyCallback(mainExecutor, cb)
@@ -443,6 +534,50 @@ class FloatingOverlayService : Service() {
         }
     }
 
+    private fun getCurrentCallState(): Int {
+        val hasPhonePerm = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.READ_PHONE_STATE
+        ) == PackageManager.PERMISSION_GRANTED
+        var best = TelephonyManager.CALL_STATE_IDLE
+
+        if (hasPhonePerm) {
+            try {
+                val baseTm = getSystemService(TelephonyManager::class.java)
+                if (baseTm != null) {
+                    @Suppress("DEPRECATION")
+                    val s = baseTm.callState
+                    if (s == TelephonyManager.CALL_STATE_OFFHOOK) return TelephonyManager.CALL_STATE_OFFHOOK
+                    if (s == TelephonyManager.CALL_STATE_RINGING) best = s
+
+                    val sm = getSystemService(SubscriptionManager::class.java)
+                    for (sub in sm?.activeSubscriptionInfoList.orEmpty()) {
+                        @Suppress("DEPRECATION")
+                        val subState = baseTm.createForSubscriptionId(sub.subscriptionId).callState
+                        if (subState == TelephonyManager.CALL_STATE_OFFHOOK) return TelephonyManager.CALL_STATE_OFFHOOK
+                        if (subState == TelephonyManager.CALL_STATE_RINGING) best = subState
+                    }
+                }
+            } catch (_: Exception) {
+            }
+        }
+
+        // Permission-free AudioManager fallback
+        try {
+            val am = getSystemService(AudioManager::class.java)
+            if (am != null) {
+                when (am.mode) {
+                    AudioManager.MODE_IN_CALL -> return TelephonyManager.CALL_STATE_OFFHOOK
+                    AudioManager.MODE_RINGTONE -> if (best == TelephonyManager.CALL_STATE_IDLE) {
+                        best = TelephonyManager.CALL_STATE_RINGING
+                    }
+                }
+            }
+        } catch (_: Exception) {
+        }
+        return best
+    }
+
     private fun isCallCurrentlyActive(): Boolean {
         val hasPhonePerm = ContextCompat.checkSelfPermission(
             this,
@@ -519,7 +654,7 @@ class FloatingOverlayService : Service() {
 
         val view = LayoutInflater.from(this).inflate(R.layout.view_caller_overlay, null)
         val overlayRoot = view.findViewById<LinearLayout>(R.id.overlayRoot)
-        val bubbleRoot = view.findViewById<FrameLayout>(R.id.bubbleRoot)
+        val bubbleRoot = view.findViewById<LinearLayout>(R.id.bubbleRoot)
         val prefs = getSharedPreferences(PREF_UI, MODE_PRIVATE)
         val savedY = prefs.getInt(KEY_Y, 260)
         val touchSlop = ViewConfiguration.get(this).scaledTouchSlop
@@ -569,6 +704,9 @@ class FloatingOverlayService : Service() {
 
         view.findViewById<TextView>(R.id.btnClose).setOnClickListener {
             handler.removeCallbacks(hideRunnable)
+            handler.removeCallbacks(testActiveRunnable)
+            handler.removeCallbacks(testEndRunnable)
+            stopTimerTick()
             stopCallMonitoring()
             removeOverlay()
             stopSelf()
@@ -688,7 +826,7 @@ class FloatingOverlayService : Service() {
         isCollapsed = true
         lastOutsideTapAt = 0L
         val overlayRoot = view.findViewById<LinearLayout>(R.id.overlayRoot)
-        val bubbleRoot = view.findViewById<FrameLayout>(R.id.bubbleRoot)
+        val bubbleRoot = view.findViewById<LinearLayout>(R.id.bubbleRoot)
         overlayRoot.visibility = View.GONE
         bubbleRoot.visibility = View.VISIBLE
 
@@ -733,7 +871,7 @@ class FloatingOverlayService : Service() {
             isUserOnCallUi = detectInitialOnCallUi()
         }
         val overlayRoot = view.findViewById<LinearLayout>(R.id.overlayRoot)
-        val bubbleRoot = view.findViewById<FrameLayout>(R.id.bubbleRoot)
+        val bubbleRoot = view.findViewById<LinearLayout>(R.id.bubbleRoot)
         bubbleRoot.visibility = View.GONE
         overlayRoot.visibility = View.VISIBLE
         updateHintText()
@@ -755,9 +893,83 @@ class FloatingOverlayService : Service() {
         overlayRoot.alpha = 0.8f
         overlayRoot.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(150).start()
 
-        if (resetTimer && currentIsTest) {
-            handler.removeCallbacks(hideRunnable)
-            handler.postDelayed(hideRunnable, 25_000L)
+        if (resetTimer && currentIsTest && callPhase != CallPhase.ENDED) {
+            handler.removeCallbacks(testEndRunnable)
+            handler.postDelayed(testEndRunnable, 20_000L)
+        }
+    }
+
+    private fun renderCallPhase() {
+        val view = overlayView ?: return
+        val tvCallStatus = view.findViewById<TextView>(R.id.tvCallStatus)
+        val tvBubblePill = view.findViewById<TextView>(R.id.tvBubbleStatusPill)
+        val density = resources.displayMetrics.density
+
+        val (cardText, bubbleText, fgColor, bgColor, strokeColor) = when (callPhase) {
+            CallPhase.WAITING -> {
+                val waitText = if (currentIsOutgoing) "● 呼叫等待" else "● 等待接听"
+                StatusStyle(
+                    waitText,
+                    "等待中",
+                    Color.parseColor("#FCD34D"),
+                    Color.parseColor("#33F59E0B"),
+                    Color.parseColor("#88F59E0B")
+                )
+            }
+            CallPhase.ACTIVE -> {
+                val sec = if (callConnectedAt > 0L) {
+                    ((SystemClock.elapsedRealtime() - callConnectedAt) / 1000L).coerceAtLeast(0L)
+                } else 0L
+                val timeStr = formatDuration(sec)
+                StatusStyle(
+                    "● 通话中 $timeStr",
+                    timeStr,
+                    Color.parseColor("#4ADE80"),
+                    Color.parseColor("#3322C55E"),
+                    Color.parseColor("#9922C55E")
+                )
+            }
+            CallPhase.ENDED -> {
+                val cardEnd = if (finalDurationSec >= 0L) {
+                    "● 已挂断 ${formatDuration(finalDurationSec)}"
+                } else {
+                    "● 已挂断"
+                }
+                StatusStyle(
+                    cardEnd,
+                    "已挂断",
+                    Color.parseColor("#FCA5A5"),
+                    Color.parseColor("#44EF4444"),
+                    Color.parseColor("#AAEF4444")
+                )
+            }
+        }
+
+        tvCallStatus.text = cardText
+        tvCallStatus.setTextColor(fgColor)
+        (tvCallStatus.background?.mutate() as? GradientDrawable)?.setColor(bgColor)
+
+        tvBubblePill.text = bubbleText
+        tvBubblePill.setTextColor(fgColor)
+        (tvBubblePill.background?.mutate() as? GradientDrawable)?.setStroke((1.1f * density).toInt(), strokeColor)
+    }
+
+    private data class StatusStyle(
+        val cardText: String,
+        val bubbleText: String,
+        val fgColor: Int,
+        val bgColor: Int,
+        val strokeColor: Int
+    )
+
+    private fun formatDuration(totalSeconds: Long): String {
+        val h = totalSeconds / 3600
+        val m = (totalSeconds % 3600) / 60
+        val s = totalSeconds % 60
+        return if (h > 0) {
+            String.format(java.util.Locale.US, "%d:%02d:%02d", h, m, s)
+        } else {
+            String.format(java.util.Locale.US, "%02d:%02d", m, s)
         }
     }
 
@@ -771,7 +983,7 @@ class FloatingOverlayService : Service() {
     private fun renderInfo(info: CallerInfo, isOutgoing: Boolean) {
         val view = overlayView ?: return
         val root = view.findViewById<LinearLayout>(R.id.overlayRoot)
-        val bubbleRoot = view.findViewById<FrameLayout>(R.id.bubbleRoot)
+        val bubbleCircle = view.findViewById<FrameLayout>(R.id.bubbleCircle)
         val ivOverlayLogo = view.findViewById<ImageView>(R.id.ivOverlayLogo)
         val ivBubbleLogo = view.findViewById<ImageView>(R.id.ivBubbleLogo)
         val bubbleTextGroup = view.findViewById<LinearLayout>(R.id.bubbleTextGroup)
@@ -818,7 +1030,7 @@ class FloatingOverlayService : Service() {
         tvBubbleIcon.setTextColor(accentColor)
         tvBubbleLabel.text = bubbleText
         tvBubbleLabel.setTextColor(Color.parseColor("#F8FAFC"))
-        (bubbleRoot.background?.mutate() as? GradientDrawable)?.setStroke((2f * density).toInt(), accentColor)
+        (bubbleCircle.background?.mutate() as? GradientDrawable)?.setStroke((2f * density).toInt(), accentColor)
 
         // Render company/brand logo in both expanded card AND collapsed floating bubble
         val logoPx = (56f * density).toInt().coerceAtLeast(144)
@@ -893,6 +1105,9 @@ class FloatingOverlayService : Service() {
             activeInstance = null
         }
         handler.removeCallbacks(hideRunnable)
+        handler.removeCallbacks(testActiveRunnable)
+        handler.removeCallbacks(testEndRunnable)
+        stopTimerTick()
         stopCallMonitoring()
         lookupJob?.cancel()
         logoJob?.cancel()

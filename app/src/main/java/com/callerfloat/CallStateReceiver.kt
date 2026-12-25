@@ -16,6 +16,10 @@ class CallStateReceiver : BroadcastReceiver() {
                 if (number.isNotEmpty()) {
                     FloatingOverlayService.show(context.applicationContext, number, isTest = false)
                 }
+                FloatingOverlayService.notifyPhoneState(TelephonyManager.CALL_STATE_RINGING)
+            }
+            TelephonyManager.EXTRA_STATE_OFFHOOK -> {
+                FloatingOverlayService.notifyPhoneState(TelephonyManager.CALL_STATE_OFFHOOK)
             }
             TelephonyManager.EXTRA_STATE_IDLE -> {
                 FloatingOverlayService.hideDelayed(context.applicationContext, 3000L)
