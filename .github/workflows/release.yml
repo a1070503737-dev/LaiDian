@@ -1,10 +1,3 @@
-      - name: Restore original debug signing keystore
-        env:
-          ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
-        run: |
-          mkdir -p "$HOME/.android"
-          printf '%s' "${ANDROID_DEBUG_KEYSTORE_BASE64}" | base64 -d > "$HOME/.android/debug.keystore"
-          chmod 600 "$HOME/.android/debug.keystore"
 name: Build & Release APK
 
 on:
@@ -35,6 +28,18 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
+      - name: Restore original debug signing keystore
+        env:
+          ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "${ANDROID_DEBUG_KEYSTORE_BASE64}" ]; then
+            echo "ERROR: Missing ANDROID_DEBUG_KEYSTORE_BASE64 secret"
+            exit 1
+          fi
+          mkdir -p "$HOME/.android"
+          printf '%s' "${ANDROID_DEBUG_KEYSTORE_BASE64}" | base64 -d > "$HOME/.android/debug.keystore"
+          chmod 600 "$HOME/.android/debug.keystore"
 
       - name: Build Debug APK
         run: gradle assembleDebug --no-daemon
