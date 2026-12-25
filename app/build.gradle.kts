@@ -11,8 +11,8 @@ android {
         applicationId = "com.callerfloat"
         minSdk = 29
         targetSdk = 35
-        versionCode = 18
-        versionName = "1.1.8"
+        versionCode = 20
+        versionName = "2.0.0"
     }
 
     buildTypes {

@@ -184,6 +184,20 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/btnActionKeypad"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_pill"
+                android:gravity="center"
+                android:text="键盘"
+                android:textColor="#E2E8F0"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/btnActionHangup"
                 android:layout_width="0dp"
                 android:layout_height="36dp"
@@ -194,6 +208,35 @@
                 android:textColor="#FFFFFF"
                 android:textSize="13sp"
                 android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- 折叠式通话 DTMF 拨号键盘（打 10086/银行转人工按键） -->
+        <LinearLayout
+            android:id="@+id/dtmfKeypadContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tvDtmfTyped"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text=""
+                android:textColor="#93C5FD"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <GridLayout
+                android:id="@+id/overlayDtmfGrid"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:columnCount="3"
+                android:rowCount="4" />
         </LinearLayout>
 
         <TextView

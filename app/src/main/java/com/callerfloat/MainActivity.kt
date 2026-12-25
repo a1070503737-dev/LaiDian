@@ -91,6 +91,9 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnOpenYellowPages).setOnClickListener {
             startActivity(Intent(this, YellowPagesActivity::class.java))
         }
+        findViewById<Button>(R.id.btnOpenDialer).setOnClickListener {
+            startActivity(Intent(this, DialerActivity::class.java))
+        }
 
         tvPermStatus = findViewById(R.id.tvPermStatus)
         tvPermStatus.setOnLongClickListener {
@@ -173,6 +176,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnGrantPhone).setOnClickListener {
             val perms = mutableListOf(
                 Manifest.permission.READ_PHONE_STATE,
+                Manifest.permission.CALL_PHONE,
                 Manifest.permission.ANSWER_PHONE_CALLS,
                 Manifest.permission.READ_CALL_LOG,
                 Manifest.permission.READ_CONTACTS
@@ -213,6 +217,31 @@ class MainActivity : AppCompatActivity() {
                 startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
             } catch (_: Exception) {
                 Toast.makeText(this, "请在系统设置中搜索「通知读取权限」并开启来电浮窗", Toast.LENGTH_LONG).show()
+            }
+        }
+
+        findViewById<Button>(R.id.btnGrantDefaultDialer).setOnClickListener {
+            val rm = getSystemService(RoleManager::class.java)
+            if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_DIALER)) {
+                if (rm.isRoleHeld(RoleManager.ROLE_DIALER)) {
+                    // Already default dialer -> open default apps settings so user can easily switch back anytime
+                    AlertDialog.Builder(this)
+                        .setTitle("当前已是纯浮窗接管模式")
+                        .setMessage("来电浮窗已接管系统通话弹窗（支持原生免提、静音、键盘与精准读秒）。\n\n如需切回三星自带电话，可点下方前往「默认应用」切换。")
+                        .setPositiveButton("前往默认应用设置") { _, _ ->
+                            runCatching {
+                                startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+                            }
+                        }
+                        .setNegativeButton("保持当前模式", null)
+                        .show()
+                } else {
+                    requestRoleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_DIALER))
+                }
+            } else {
+                runCatching {
+                    startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+                }
             }
         }
 
@@ -568,6 +597,13 @@ class MainActivity : AppCompatActivity() {
         val hasOverlay = Settings.canDrawOverlays(this)
         val rm = getSystemService(RoleManager::class.java)
         val hasRole = rm != null && rm.isRoleHeld(RoleManager.ROLE_CALL_SCREENING)
+        val isDefaultDialer = rm != null && rm.isRoleHeld(RoleManager.ROLE_DIALER)
+        val btnDialer = findViewById<Button>(R.id.btnGrantDefaultDialer)
+        if (isDefaultDialer) {
+            btnDialer.text = "✅ 已接管原生弹窗（点击可切回三星电话）"
+        } else {
+            btnDialer.text = "⚡ 设为默认电话（只用本浮窗，替代原生弹窗）"
+        }
         val hasPhone = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
         val hasAnswer = ContextCompat.checkSelfPermission(this, Manifest.permission.ANSWER_PHONE_CALLS) == PackageManager.PERMISSION_GRANTED
         val hasContacts = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
@@ -586,6 +622,7 @@ class MainActivity : AppCompatActivity() {
 
         val mark = { ok: Boolean -> if (ok) "✅ 已开启" else "⬜ 未开启" }
         tvPermStatus.text = buildString {
+            appendLine("• 默认电话接管（纯浮窗替代原生弹窗）：${if (isDefaultDialer) "✅ 已开启（纯浮窗模式）" else "⬜ 未开启（协同模式）"}")
             appendLine("• 悬浮窗权限：${mark(hasOverlay)}")
             appendLine("• 来电识别角色（推荐）：${mark(hasRole)}")
             appendLine("• 通话控制/联系人权限（接听挂断）：${mark(hasPhone && hasAnswer && hasContacts)}")
