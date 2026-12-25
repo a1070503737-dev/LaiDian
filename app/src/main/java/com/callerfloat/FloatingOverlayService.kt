@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
@@ -33,6 +34,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -160,6 +162,8 @@ class FloatingOverlayService : Service() {
     private var callStartedElapsed: Long = 0L
     private var callConnectedAt: Long = 0L
     private var finalDurationSec: Long = -1L
+    private var testMuted: Boolean = false
+    private var testSpeaker: Boolean = false
     private var idlePollsWithoutCall: Int = 0
     private var lastUsageEventTs: Long = 0L
     private var isUserOnCallUi: Boolean = true
@@ -198,6 +202,9 @@ class FloatingOverlayService : Service() {
 
             // Auto-collapse into floating bubble when user leaves the call UI (e.g. Home / other app)
             checkLeftCallUiAndCollapse()
+            if (!isCollapsed) {
+                updateAudioButtonsState()
+            }
 
             val state = getCurrentCallState()
             val active = state != TelephonyManager.CALL_STATE_IDLE || isCallCurrentlyActive()
@@ -278,6 +285,8 @@ class FloatingOverlayService : Service() {
         callStartedElapsed = SystemClock.elapsedRealtime()
         callConnectedAt = 0L
         finalDurationSec = -1L
+        testMuted = false
+        testSpeaker = false
         idlePollsWithoutCall = 0
         isUserOnCallUi = if (isTest) true else detectInitialOnCallUi()
 
@@ -764,6 +773,20 @@ class FloatingOverlayService : Service() {
             stopSelf()
         }
 
+        // Call action buttons: Answer / Mute / Speaker / Hang Up
+        view.findViewById<TextView>(R.id.btnActionAnswer).setOnClickListener {
+            handleAnswerClick()
+        }
+        view.findViewById<TextView>(R.id.btnActionMute).setOnClickListener {
+            handleMuteClick()
+        }
+        view.findViewById<TextView>(R.id.btnActionSpeaker).setOnClickListener {
+            handleSpeakerClick()
+        }
+        view.findViewById<TextView>(R.id.btnActionHangup).setOnClickListener {
+            handleHangupClick()
+        }
+
         // Expanded card: vertical dragging & persist preferred Y offset
         var cardInitialY = 0
         var cardInitialTouchY = 0f
@@ -1004,6 +1027,182 @@ class FloatingOverlayService : Service() {
         tvBubblePill.text = bubbleText
         tvBubblePill.setTextColor(fgColor)
         (tvBubblePill.background?.mutate() as? GradientDrawable)?.setStroke((1.1f * density).toInt(), strokeColor)
+
+        updateCallActionButtons()
+    }
+
+    private fun updateCallActionButtons() {
+        val view = overlayView ?: return
+        val actionsRow = view.findViewById<LinearLayout>(R.id.callActionsRow)
+        val btnAnswer = view.findViewById<TextView>(R.id.btnActionAnswer)
+        val btnMute = view.findViewById<TextView>(R.id.btnActionMute)
+        val btnSpeaker = view.findViewById<TextView>(R.id.btnActionSpeaker)
+        val btnHangup = view.findViewById<TextView>(R.id.btnActionHangup)
+
+        if (callPhase == CallPhase.ENDED) {
+            actionsRow.visibility = View.GONE
+            return
+        }
+        actionsRow.visibility = View.VISIBLE
+
+        val showAnswer = !currentIsOutgoing && callPhase == CallPhase.WAITING
+        btnAnswer.visibility = if (showAnswer) View.VISIBLE else View.GONE
+        (btnAnswer.background?.mutate() as? GradientDrawable)?.setColor(Color.parseColor("#16A34A"))
+
+        btnMute.visibility = if (showAnswer) View.GONE else View.VISIBLE
+        btnSpeaker.visibility = View.VISIBLE
+
+        btnHangup.text = if (showAnswer) "拒接" else "挂断"
+        (btnHangup.background?.mutate() as? GradientDrawable)?.setColor(Color.parseColor("#DC2626"))
+
+        updateAudioButtonsState()
+    }
+
+    private fun updateAudioButtonsState() {
+        val view = overlayView ?: return
+        val btnMute = view.findViewById<TextView>(R.id.btnActionMute)
+        val btnSpeaker = view.findViewById<TextView>(R.id.btnActionSpeaker)
+        val am = getSystemService(AudioManager::class.java)
+
+        val isMuted = if (currentIsTest) {
+            testMuted
+        } else {
+            try {
+                am?.isMicrophoneMute == true
+            } catch (_: Exception) {
+                false
+            }
+        }
+        val isSpeaker = if (currentIsTest) testSpeaker else isSpeakerActive(am)
+
+        btnMute.text = if (isMuted) "已静音" else "静音"
+        btnMute.setTextColor(if (isMuted) Color.WHITE else Color.parseColor("#E2E8F0"))
+        (btnMute.background?.mutate() as? GradientDrawable)?.setColor(
+            if (isMuted) Color.parseColor("#2563EB") else Color.parseColor("#243041")
+        )
+
+        btnSpeaker.text = if (isSpeaker) "免提开" else "免提"
+        btnSpeaker.setTextColor(if (isSpeaker) Color.WHITE else Color.parseColor("#E2E8F0"))
+        (btnSpeaker.background?.mutate() as? GradientDrawable)?.setColor(
+            if (isSpeaker) Color.parseColor("#2563EB") else Color.parseColor("#243041")
+        )
+    }
+
+    private fun isSpeakerActive(am: AudioManager?): Boolean {
+        if (am == null) return false
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val dev = am.communicationDevice
+                if (dev != null) return dev.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+            }
+            @Suppress("DEPRECATION")
+            am.isSpeakerphoneOn
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun handleAnswerClick() {
+        if (currentIsTest) {
+            handler.removeCallbacks(testActiveRunnable)
+            transitionToActive()
+            return
+        }
+        var ok = false
+        val hasPerm = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ANSWER_PHONE_CALLS
+        ) == PackageManager.PERMISSION_GRANTED
+        if (hasPerm) {
+            try {
+                val telecom = getSystemService(TelecomManager::class.java)
+                @Suppress("DEPRECATION")
+                telecom?.acceptRingingCall()
+                ok = true
+            } catch (_: Exception) {
+            }
+        }
+        if (!ok) {
+            ok = CallNotificationListener.triggerCallNotificationAction(listOf("接听", "应答", "answer", "accept"))
+        }
+        if (!ok) {
+            Toast.makeText(this, "请在来电浮窗首页开启「通话/联系人权限」以支持接听", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun handleHangupClick() {
+        if (currentIsTest) {
+            handler.removeCallbacks(testActiveRunnable)
+            handler.removeCallbacks(testEndRunnable)
+            transitionToEnded(delayMs = 3000L, allowTest = true)
+            return
+        }
+        var ok = false
+        val hasPerm = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ANSWER_PHONE_CALLS
+        ) == PackageManager.PERMISSION_GRANTED
+        if (hasPerm) {
+            try {
+                val telecom = getSystemService(TelecomManager::class.java)
+                @Suppress("DEPRECATION")
+                ok = telecom?.endCall() == true
+            } catch (_: Exception) {
+            }
+        }
+        if (!ok) {
+            ok = CallNotificationListener.triggerCallNotificationAction(
+                listOf("挂断", "拒绝", "拒接", "结束", "hang up", "decline", "end", "dismiss")
+            )
+        }
+        if (!ok) {
+            Toast.makeText(this, "请在来电浮窗首页开启「通话/联系人权限」以支持挂断", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun handleMuteClick() {
+        if (currentIsTest) {
+            testMuted = !testMuted
+            updateAudioButtonsState()
+            return
+        }
+        val am = getSystemService(AudioManager::class.java) ?: return
+        try {
+            am.isMicrophoneMute = !am.isMicrophoneMute
+        } catch (_: Exception) {
+            CallNotificationListener.triggerCallNotificationAction(listOf("静音", "mute"))
+        }
+        updateAudioButtonsState()
+    }
+
+    private fun handleSpeakerClick() {
+        if (currentIsTest) {
+            testSpeaker = !testSpeaker
+            updateAudioButtonsState()
+            return
+        }
+        val am = getSystemService(AudioManager::class.java) ?: return
+        val nextSpeaker = !isSpeakerActive(am)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (nextSpeaker) {
+                    val speaker = am.availableCommunicationDevices
+                        .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+                    if (speaker != null) {
+                        am.setCommunicationDevice(speaker)
+                    }
+                } else {
+                    am.clearCommunicationDevice()
+                }
+            }
+            @Suppress("DEPRECATION")
+            am.isSpeakerphoneOn = nextSpeaker
+        } catch (_: Exception) {
+            CallNotificationListener.triggerCallNotificationAction(listOf("免提", "扬声器", "speaker"))
+        }
+        // Re-check slightly later after audio routing settles
+        updateAudioButtonsState()
+        handler.postDelayed({ updateAudioButtonsState() }, 220L)
     }
 
     private data class StatusStyle(

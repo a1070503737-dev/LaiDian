@@ -158,6 +158,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnGrantPhone).setOnClickListener {
             val perms = mutableListOf(
                 Manifest.permission.READ_PHONE_STATE,
+                Manifest.permission.ANSWER_PHONE_CALLS,
                 Manifest.permission.READ_CALL_LOG,
                 Manifest.permission.READ_CONTACTS
             )
@@ -553,6 +554,7 @@ class MainActivity : AppCompatActivity() {
         val rm = getSystemService(RoleManager::class.java)
         val hasRole = rm != null && rm.isRoleHeld(RoleManager.ROLE_CALL_SCREENING)
         val hasPhone = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
+        val hasAnswer = ContextCompat.checkSelfPermission(this, Manifest.permission.ANSWER_PHONE_CALLS) == PackageManager.PERMISSION_GRANTED
         val hasContacts = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
         val pm = getSystemService(PowerManager::class.java)
         val hasBattery = pm?.isIgnoringBatteryOptimizations(packageName) == true
@@ -571,7 +573,7 @@ class MainActivity : AppCompatActivity() {
         tvPermStatus.text = buildString {
             appendLine("• 悬浮窗权限：${mark(hasOverlay)}")
             appendLine("• 来电识别角色（推荐）：${mark(hasRole)}")
-            appendLine("• 通话状态/联系人权限：${mark(hasPhone && hasContacts)}")
+            appendLine("• 通话控制/联系人权限（接听挂断）：${mark(hasPhone && hasAnswer && hasContacts)}")
             appendLine("• 电池不受限制（防后台被杀）：${mark(hasBattery)}")
             appendLine("• 切出通话自动变球（使用情况）：${mark(hasUsage)}")
             append("• 去电精确接通计时（通知读取）：$notifStatusText")

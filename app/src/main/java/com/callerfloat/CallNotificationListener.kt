@@ -92,6 +92,35 @@ class CallNotificationListener : NotificationListenerService() {
             return null
         }
 
+        /**
+         * Fallback helper: triggers matching action button ("接听" / "挂断" / "拒接" / "静音" / "免提")
+         * directly on Samsung InCallUI's active system call notification.
+         */
+        fun triggerCallNotificationAction(keywords: List<String>): Boolean {
+            val svc = instance ?: return false
+            val list = try {
+                svc.activeNotifications ?: return false
+            } catch (_: Exception) {
+                return false
+            }
+            for (sbn in list) {
+                if (!isCellularCallNotification(sbn)) continue
+                val actions = sbn.notification?.actions ?: continue
+                for (act in actions) {
+                    val title = act.title?.toString()?.lowercase(Locale.CHINA).orEmpty()
+                    if (keywords.any { title.contains(it) }) {
+                        return try {
+                            act.actionIntent?.send()
+                            true
+                        } catch (_: Exception) {
+                            false
+                        }
+                    }
+                }
+            }
+            return false
+        }
+
         private fun isCellularCallNotification(sbn: StatusBarNotification): Boolean {
             val pkg = sbn.packageName.orEmpty().lowercase(Locale.US)
             if (pkg in NON_CELLULAR_APPS) return false
