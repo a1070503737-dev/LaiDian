@@ -15,9 +15,11 @@ import android.graphics.Typeface
 import android.util.LruCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.security.MessageDigest
 import java.util.Locale
 
@@ -35,7 +37,13 @@ object BrandLogoProvider {
     private const val REPO_OWNER = "a1070503737-dev"
     private const val REPO_NAME = "LaiDian"
 
-    private val memoryCache = LruCache<String, Bitmap>(80)
+    private val memoryCache = LruCache<String, Bitmap>(120)
+
+    private val NON_BRAND_WORDS = listOf(
+        "骚扰", "诈骗", "推销", "广告", "中介", "催收", "贷款", "响一声",
+        "暂未查到", "异常", "未知", "虚拟运营商", "外呼号段", "企业/外呼",
+        "通讯录联系人", "境外", "高危", "甄别", "固定电话"
+    )
 
     private val NUMBER_BRANDS: Map<String, BrandSpec> = mapOf(
         // 通信运营商
@@ -90,12 +98,10 @@ object BrandLogoProvider {
         "95558" to BrandSpec("citic", "中信", "", 0xFFC8102E.toInt(), 0xFF991B1B.toInt()),
         "95508" to BrandSpec("cgb", "广发", "", 0xFFB91C1C.toInt(), 0xFF7F1D1D.toInt()),
         "95577" to BrandSpec("hxb", "华夏", "", 0xFFDC2626.toInt(), 0xFF991B1B.toInt()),
+        "95516" to BrandSpec("unionpay", "银联", "云闪付", 0xFF007B84.toInt(), 0xFFDC2626.toInt()),
         "95518" to BrandSpec("picc", "人保", "PICC", 0xFFC8102E.toInt(), 0xFF991B1B.toInt()),
         "95519" to BrandSpec("chinalife", "国寿", "", 0xFF00843D.toInt(), 0xFF00612C.toInt()),
         "95500" to BrandSpec("cpic", "太保", "", 0xFF0052A5.toInt(), 0xFF003875.toInt()),
-        "95522" to BrandSpec("taikang", "泰康", "", 0xFFEA580C.toInt(), 0xFFC2410C.toInt()),
-        "95510" to BrandSpec("sinosig", "阳光", "", 0xFFF59E0B.toInt(), 0xFFD97706.toInt()),
-        "95303" to BrandSpec("zhongan", "众安", "", 0xFF10B981.toInt(), 0xFF059669.toInt()),
 
         // 互联网电商
         "95188" to BrandSpec("alipay", "支", "支付宝", 0xFF1677FF.toInt(), 0xFF0958D9.toInt()),
@@ -103,22 +109,17 @@ object BrandLogoProvider {
         "9510211" to BrandSpec("taobao", "淘", "淘宝", 0xFFFF5000.toInt(), 0xFFEA580C.toInt()),
         "02153395288" to BrandSpec("pdd", "拼", "拼多多", 0xFFE02E24.toInt(), 0xFFB91C1C.toInt()),
         "95152" to BrandSpec("douyin", "抖音", "", 0xFF111827.toInt(), 0xFF030712.toInt(), accentDot = 0xFF22D3EE.toInt()),
-        "950515" to BrandSpec("douyin", "抖音", "电商", 0xFF111827.toInt(), 0xFF030712.toInt(), accentDot = 0xFFF43F5E.toInt()),
-        "950525" to BrandSpec("douyin", "抖音", "生活", 0xFF111827.toInt(), 0xFF030712.toInt(), accentDot = 0xFF22D3EE.toInt()),
 
-        // 手机家电
+        // 手机家电汽车
         "4008105858" to BrandSpec("samsung", "三星", "Galaxy", 0xFF1428A0.toInt(), 0xFF0C1A70.toInt()),
         "4006668800" to BrandSpec("apple", "Apple", "苹果", 0xFF27272A.toInt(), 0xFF09090B.toInt()),
         "950800" to BrandSpec("huawei", "华为", "HUAWEI", 0xFFCF0A2C.toInt(), 0xFF991B1B.toInt()),
         "950816" to BrandSpec("xiaomi", "MI", "小米", 0xFFFF6900.toInt(), 0xFFEA580C.toInt()),
-        "4001005678" to BrandSpec("xiaomi", "MI", "小米", 0xFFFF6900.toInt(), 0xFFEA580C.toInt()),
         "95018" to BrandSpec("oppo", "OPPO", "", 0xFF008A50.toInt(), 0xFF046C42.toInt()),
         "4006789688" to BrandSpec("vivo", "vivo", "", 0xFF415FFF.toInt(), 0xFF2541CC.toInt()),
         "95179" to BrandSpec("haier", "海尔", "Haier", 0xFF005AAA.toInt(), 0xFF003D75.toInt()),
         "4008899315" to BrandSpec("midea", "美的", "Midea", 0xFF0092D8.toInt(), 0xFF006FA6.toInt()),
         "95082" to BrandSpec("gree", "格力", "GREE", 0xFF004EA2.toInt(), 0xFF003570.toInt()),
-
-        // 汽车服务
         "950858" to BrandSpec("byd", "BYD", "比亚迪", 0xFF18181B.toInt(), 0xFF09090B.toInt(), accentDot = 0xFFDC2626.toInt()),
         "4009100707" to BrandSpec("tesla", "T", "Tesla", 0xFFCC0000.toInt(), 0xFF990000.toInt()),
         "4006860900" to BrandSpec("lixiang", "理想", "LI", 0xFF0F3D3E.toInt(), 0xFF0A2A2B.toInt()),
@@ -126,30 +127,9 @@ object BrandLogoProvider {
         "4007836688" to BrandSpec("xpeng", "小鹏", "XPENG", 0xFF1E293B.toInt(), 0xFF0F172A.toInt(), accentDot = 0xFF38BDF8.toInt()),
         "4001826888" to BrandSpec("xiaomiev", "MI", "汽车", 0xFFFF6900.toInt(), 0xFFEA580C.toInt()),
 
-        // 出行航空
+        // 出行、能源、应急政务
         "12306" to BrandSpec("12306", "12306", "铁路", 0xFF00529B.toInt(), 0xFF00386B.toInt()),
-        "12122" to BrandSpec("highway", "12122", "高速", 0xFF0284C7.toInt(), 0xFF0369A1.toInt()),
-        "4000000999" to BrandSpec("didi", "滴滴", "出行", 0xFFFF7700.toInt(), 0xFFEA580C.toInt()),
-        "95583" to BrandSpec("airchina", "国航", "CA", 0xFFC8102E.toInt(), 0xFF991B1B.toInt()),
-        "95539" to BrandSpec("csair", "南航", "CZ", 0xFF0082CA.toInt(), 0xFF005C99.toInt(), accentDot = 0xFFEF4444.toInt()),
-        "95530" to BrandSpec("ceair", "东航", "MU", 0xFFBE123C.toInt(), 0xFF1D4ED8.toInt()),
-        "95339" to BrandSpec("hnair", "海航", "HU", 0xFFB91C1C.toInt(), 0xFFD97706.toInt()),
-        "95557" to BrandSpec("xiamenair", "厦航", "MF", 0xFF0284C7.toInt(), 0xFF0369A1.toInt()),
-        "95361" to BrandSpec("shenzhenair", "深航", "ZH", 0xFFC8102E.toInt(), 0xFF991B1B.toInt()),
-        "95378" to BrandSpec("sichuanair", "川航", "3U", 0xFFDC2626.toInt(), 0xFF991B1B.toInt()),
-        "95524" to BrandSpec("springair", "春秋", "9C", 0xFF16A34A.toInt(), 0xFF15803D.toInt()),
-        "95010" to BrandSpec("ctrip", "携程", "", 0xFF2577E3.toInt(), 0xFF1D4ED8.toInt()),
-        "95117" to BrandSpec("qunar", "去哪儿", "", 0xFF06B6D4.toInt(), 0xFF0891B2.toInt()),
-        "95711" to BrandSpec("ly", "同程", "", 0xFF6366F1.toInt(), 0xFF4F46E5.toInt()),
-
-        // 水电燃气
         "95598" to BrandSpec("grid", "电网", "95598", 0xFF006B5B.toInt(), 0xFF004D40.toInt(), accentDot = 0xFFFACC15.toInt()),
-        "95158" to BrandSpec("enn", "新奥", "燃气", 0xFF0284C7.toInt(), 0xFFF97316.toInt()),
-        "95777" to BrandSpec("crgas", "华润", "燃气", 0xFFF59E0B.toInt(), 0xFFD97706.toInt()),
-        "95007" to BrandSpec("chinagas", "中燃", "燃气", 0xFF2563EB.toInt(), 0xFF1D4ED8.toInt()),
-        "956100" to BrandSpec("kunlun", "昆仑", "燃气", 0xFFDC2626.toInt(), 0xFFEA580C.toInt()),
-
-        // 紧急政务
         "96110" to BrandSpec("antifraud", "反诈", "96110", 0xFF1D4ED8.toInt(), 0xFF1E3A8A.toInt(), accentDot = 0xFFEF4444.toInt()),
         "110" to BrandSpec("110", "110", "报警", 0xFF1D4ED8.toInt(), 0xFF1E3A8A.toInt()),
         "120" to BrandSpec("120", "120", "急救", 0xFFDC2626.toInt(), 0xFF991B1B.toInt()),
@@ -157,19 +137,9 @@ object BrandLogoProvider {
         "122" to BrandSpec("122", "122", "交警", 0xFF0284C7.toInt(), 0xFF0369A1.toInt()),
         "12345" to BrandSpec("12345", "12345", "政务", 0xFFB91C1C.toInt(), 0xFF991B1B.toInt()),
         "12315" to BrandSpec("12315", "12315", "消协", 0xFF2563EB.toInt(), 0xFF1D4ED8.toInt()),
-        "12123" to BrandSpec("12123", "12123", "交管", 0xFF0369A1.toInt(), 0xFF0C4A6E.toInt()),
-        "12333" to BrandSpec("12333", "12333", "社保", 0xFF0F766E.toInt(), 0xFF115E59.toInt()),
-        "12366" to BrandSpec("12366", "12366", "税务", 0xFF1E40AF.toInt(), 0xFF1E3A8A.toInt()),
-        "12329" to BrandSpec("12329", "12329", "公积金", 0xFF047857.toInt(), 0xFF065F46.toInt()),
-        "12328" to BrandSpec("12328", "12328", "交通", 0xFF0284C7.toInt(), 0xFF0369A1.toInt()),
-        "12393" to BrandSpec("12393", "12393", "医保", 0xFF0D9488.toInt(), 0xFF0F766E.toInt()),
-        "12321" to BrandSpec("12321", "12321", "举报", 0xFF4338CA.toInt(), 0xFF3730A3.toInt()),
-        "12368" to BrandSpec("12368", "12368", "法院", 0xFF991B1B.toInt(), 0xFF7F1D1D.toInt()),
-        "12309" to BrandSpec("12309", "12309", "检察", 0xFF1D4ED8.toInt(), 0xFF1E3A8A.toInt()),
-        "12301" to BrandSpec("12301", "12301", "旅游", 0xFF059669.toInt(), 0xFF047857.toInt())
+        "12123" to BrandSpec("12123", "12123", "交管", 0xFF0369A1.toInt(), 0xFF0C4A6E.toInt())
     )
 
-    // Keyword fallback: matches even regular 11-digit courier/brand numbers tagged online!
     private val KEYWORD_BRANDS: List<Pair<String, String>> = listOf(
         "顺丰" to "95338",
         "中国移动" to "10086",
@@ -214,9 +184,6 @@ object BrandLogoProvider {
         "人保" to "95518",
         "中国人寿" to "95519",
         "太平洋保险" to "95500",
-        "泰康" to "95522",
-        "阳光保险" to "95510",
-        "众安" to "95303",
         "三星" to "4008105858",
         "苹果" to "4006668800",
         "Apple" to "4006668800",
@@ -235,25 +202,19 @@ object BrandLogoProvider {
         "小鹏" to "4007836688",
         "国家电网" to "95598",
         "南方电网" to "95598",
-        "新奥燃气" to "95158",
-        "华润燃气" to "95777",
-        "中国燃气" to "95007",
-        "昆仑燃气" to "956100",
-        "滴滴" to "4000000999",
-        "携程" to "95010",
-        "去哪儿" to "95117",
         "反诈" to "96110",
         "12306" to "12306"
     )
 
+    fun clearMemoryCache() {
+        memoryCache.evictAll()
+    }
+
     fun resolveBrandSpec(cleanNumber: String, tagOrName: String, category: String = ""): BrandSpec? {
         NUMBER_BRANDS[cleanNumber]?.let { return it }
-
-        // Check SF Express privacy numbers like 95092xxxx
         if (cleanNumber.startsWith("95092")) {
             return NUMBER_BRANDS["95338"]
         }
-
         if (tagOrName.isNotBlank()) {
             val upper = tagOrName.uppercase(Locale.US)
             for ((kw, mappedNum) in KEYWORD_BRANDS) {
@@ -262,8 +223,6 @@ object BrandLogoProvider {
                 }
             }
         }
-
-        // Generic branded circle for any custom Yellow Pages entry added by user on GitHub
         if (category.isNotBlank() && tagOrName.isNotBlank()) {
             val shortLabel = tagOrName.replace(Regex("[^\\u4e00-\\u9fa5A-Za-z0-9]"), "").take(2)
             if (shortLabel.isNotEmpty()) {
@@ -275,25 +234,30 @@ object BrandLogoProvider {
     }
 
     /**
-     * Synchronous instant circular brand bitmap (checks memory -> local disk cache for cloud logo -> built-in vector/canvas badge).
+     * Synchronous instant circular brand bitmap:
+     * 1) Real official HD logo from memory / local disk cache (if previously fetched)
+     * 2) Instant crisp built-in brand-colored circular badge
      */
     fun getLogoSync(
         context: Context,
         cleanNumber: String,
         tagOrName: String,
         logoUrl: String = "",
+        domain: String = "",
         category: String = "",
         sizePx: Int = 144
     ): Bitmap? {
-        if (logoUrl.isNotBlank()) {
-            val cacheKey = "url_${hashKey(logoUrl)}_$sizePx"
-            memoryCache.get(cacheKey)?.let { return it }
-            val diskFile = File(File(context.filesDir, "logos"), "${hashKey(logoUrl)}.png")
+        val realKey = buildRealCacheKey(logoUrl, domain, tagOrName)
+        if (realKey != null && ThirdPartyConfig.isCloudLogosEnabled(context)) {
+            val memKey = "real_${realKey}_$sizePx"
+            memoryCache.get(memKey)?.let { return it }
+            val diskFile = File(File(context.filesDir, "logos"), "$realKey.png")
             if (diskFile.exists()) {
                 val decoded = runCatching { BitmapFactory.decodeFile(diskFile.absolutePath) }.getOrNull()
                 if (decoded != null) {
-                    val circular = toCircularLogo(decoded, sizePx)
-                    memoryCache.put(cacheKey, circular)
+                    val fullBleed = logoUrl.contains("mzstatic.com") || realKey.startsWith("itunes_")
+                    val circular = toCircularLogo(decoded, sizePx, fullBleed = fullBleed)
+                    memoryCache.put(memKey, circular)
                     return circular
                 }
             }
@@ -308,66 +272,221 @@ object BrandLogoProvider {
     }
 
     /**
-     * Async loader for optional cloud PNG/JPG logos defined in yellow_pages.json ("logo" field).
+     * Async real HD official company logo loader:
+     * 1) Explicit logo URL (Apple App Store HD artworkUrl / GitHub db/logos/<file>.png / custom HTTPS URL)
+     * 2) Dynamic China App Store official app icon search (covers 1000s of Chinese brands automatically!)
+     * 3) Domain HD favicon fallback (Google s2/favicons 128px + icon.horse, rejecting 16x16 generic globes)
+     * Permanently cached to local disk so future calls display offline in < 2ms!
      */
-    suspend fun loadCloudLogoAsync(
+    suspend fun loadRealLogoAsync(
         context: Context,
-        logoField: String,
+        cleanNumber: String,
+        tagOrName: String,
+        logoUrl: String = "",
+        domain: String = "",
         sizePx: Int = 144
     ): Bitmap? = withContext(Dispatchers.IO) {
-        if (logoField.isBlank()) return@withContext null
-        val cacheKey = "url_${hashKey(logoField)}_$sizePx"
-        memoryCache.get(cacheKey)?.let { return@withContext it }
+        if (!ThirdPartyConfig.isCloudLogosEnabled(context)) return@withContext null
+
+        val resolvedLogoUrl = logoUrl.ifBlank {
+            YellowPagesRepository.lookupByNumber(context, cleanNumber)?.logo.orEmpty()
+        }
+        val resolvedDomain = domain.ifBlank {
+            YellowPagesRepository.lookupByNumber(context, cleanNumber)?.domain.orEmpty()
+        }
+        val realKey = buildRealCacheKey(resolvedLogoUrl, resolvedDomain, tagOrName) ?: return@withContext null
+        val memKey = "real_${realKey}_$sizePx"
+        memoryCache.get(memKey)?.let { return@withContext it }
 
         val dir = File(context.filesDir, "logos").apply { mkdirs() }
-        val diskFile = File(dir, "${hashKey(logoField)}.png")
+        val diskFile = File(dir, "$realKey.png")
         if (diskFile.exists()) {
             val decoded = runCatching { BitmapFactory.decodeFile(diskFile.absolutePath) }.getOrNull()
             if (decoded != null) {
-                val circular = toCircularLogo(decoded, sizePx)
-                memoryCache.put(cacheKey, circular)
+                val fullBleed = resolvedLogoUrl.contains("mzstatic.com") || realKey.startsWith("itunes_")
+                val circular = toCircularLogo(decoded, sizePx, fullBleed = fullBleed)
+                memoryCache.put(memKey, circular)
                 return@withContext circular
             }
         }
 
-        val urls = if (logoField.startsWith("http://") || logoField.startsWith("https://")) {
-            listOf(logoField)
-        } else {
-            val cleanPath = logoField.trimStart('/')
-            listOf(
-                "https://raw.githubusercontent.com/$REPO_OWNER/$REPO_NAME/main/db/logos/$cleanPath",
-                "https://cdn.jsdelivr.net/gh/$REPO_OWNER/$REPO_NAME@main/db/logos/$cleanPath"
-            )
+        // Source 1: Explicit logo URL (Apple CDN / custom HTTPS / GitHub db/logos/)
+        if (resolvedLogoUrl.isNotBlank()) {
+            val candidates = if (resolvedLogoUrl.startsWith("http://") || resolvedLogoUrl.startsWith("https://")) {
+                listOf(resolvedLogoUrl)
+            } else {
+                val cleanPath = resolvedLogoUrl.trimStart('/')
+                listOf(
+                    "https://raw.githubusercontent.com/$REPO_OWNER/$REPO_NAME/main/db/logos/$cleanPath",
+                    "https://cdn.jsdelivr.net/gh/$REPO_OWNER/$REPO_NAME@main/db/logos/$cleanPath"
+                )
+            }
+            for (u in candidates) {
+                val bytes = downloadBytes(u) ?: continue
+                val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: continue
+                if (decoded.width >= 32 && decoded.height >= 32) {
+                    runCatching { diskFile.writeBytes(bytes) }
+                    val fullBleed = u.contains("mzstatic.com")
+                    val circular = toCircularLogo(decoded, sizePx, fullBleed = fullBleed)
+                    memoryCache.put(memKey, circular)
+                    return@withContext circular
+                }
+            }
         }
 
-        for (urlStr in urls) {
-            try {
-                val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 8_000
-                    readTimeout = 10_000
-                    instanceFollowRedirects = true
-                    setRequestProperty("User-Agent", "CallerFloat-Android")
-                }
-                val bytes = try {
-                    if (conn.responseCode == HttpURLConnection.HTTP_OK) {
-                        conn.inputStream.use { it.readBytes() }
-                    } else null
-                } finally {
-                    conn.disconnect()
-                }
-                if (bytes != null && bytes.size > 100) {
+        // Source 2: Dynamic Apple China App Store official icon lookup for ANY Chinese company/brand
+        val queryBrand = extractCleanBrandQuery(tagOrName)
+        if (queryBrand != null) {
+            val artUrl = searchChinaAppStoreIcon(queryBrand)
+            if (artUrl != null) {
+                val bytes = downloadBytes(artUrl)
+                if (bytes != null) {
                     val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                    if (decoded != null) {
+                    if (decoded != null && decoded.width >= 48) {
                         runCatching { diskFile.writeBytes(bytes) }
-                        val circular = toCircularLogo(decoded, sizePx)
-                        memoryCache.put(cacheKey, circular)
+                        val circular = toCircularLogo(decoded, sizePx, fullBleed = true)
+                        memoryCache.put(memKey, circular)
                         return@withContext circular
                     }
                 }
-            } catch (_: Exception) {
             }
         }
+
+        // Source 3: Official domain HD favicon fallback (Google 128px -> icon.horse)
+        if (resolvedDomain.isNotBlank()) {
+            val favUrls = listOf(
+                "https://www.google.com/s2/favicons?domain=${URLEncoder.encode(resolvedDomain, "UTF-8")}&sz=128",
+                "https://icon.horse/icon/${URLEncoder.encode(resolvedDomain, "UTF-8")}"
+            )
+            for (u in favUrls) {
+                val bytes = downloadBytes(u) ?: continue
+                val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: continue
+                if (decoded.width >= 32 && decoded.height >= 32) {
+                    runCatching { diskFile.writeBytes(bytes) }
+                    val circular = toCircularLogo(decoded, sizePx, fullBleed = false)
+                    memoryCache.put(memKey, circular)
+                    return@withContext circular
+                }
+            }
+        }
+
         null
+    }
+
+    /**
+     * Silently pre-warms top frequent brand logos into local disk cache so they show in < 2ms offline.
+     */
+    suspend fun prewarmTopLogos(context: Context, limit: Int = 30) = withContext(Dispatchers.IO) {
+        if (!ThirdPartyConfig.isCloudLogosEnabled(context)) return@withContext
+        val entries = YellowPagesRepository.getAll(context)
+        val priorityNums = listOf(
+            "10086", "10010", "10000", "95338", "950616", "11183", "95311", "95554",
+            "10107888", "10105757", "95588", "95533", "95599", "95566", "95555", "95511",
+            "95188", "95017", "9510211", "950618", "95152", "4008105858", "4006668800",
+            "950800", "950816", "95598", "96110", "12306", "950858", "4009100707"
+        )
+        val byNum = entries.associateBy { it.number }
+        var count = 0
+        for (num in priorityNums) {
+            if (count >= limit) break
+            val entry = byNum[num] ?: continue
+            if (entry.logo.isNotBlank() || entry.domain.isNotBlank()) {
+                val realKey = buildRealCacheKey(entry.logo, entry.domain, entry.name) ?: continue
+                val diskFile = File(File(context.filesDir, "logos"), "$realKey.png")
+                if (!diskFile.exists()) {
+                    loadRealLogoAsync(context, entry.number, entry.name, entry.logo, entry.domain, 144)
+                }
+                count++
+            }
+        }
+    }
+
+    private fun buildRealCacheKey(logoUrl: String, domain: String, tagOrName: String): String? {
+        return when {
+            logoUrl.isNotBlank() -> "url_${hashKey(logoUrl)}"
+            domain.isNotBlank() -> "dom_${hashKey(domain.lowercase(Locale.US))}"
+            else -> {
+                val brand = extractCleanBrandQuery(tagOrName) ?: return null
+                "itunes_${hashKey(brand)}"
+            }
+        }
+    }
+
+    private fun extractCleanBrandQuery(raw: String): String? {
+        if (raw.isBlank()) return null
+        if (NON_BRAND_WORDS.any { raw.contains(it) }) return null
+        var cleaned = raw
+            .substringBefore("·")
+            .substringBefore("（")
+            .substringBefore("(")
+            .substringBefore("/")
+            .replace("备注：", "")
+            .replace("官方客服", "")
+            .replace("官方服务", "")
+            .replace("客服热线", "")
+            .replace("服务热线", "")
+            .replace("消费者", "")
+            .replace("客服", "")
+            .replace("官方", "")
+            .replace("电话", "")
+            .trim()
+        if (cleaned.length < 2 || cleaned.length > 14) return null
+        if (cleaned.all { it.isDigit() }) return null
+        return cleaned
+    }
+
+    private fun searchChinaAppStoreIcon(brandQuery: String): String? {
+        val url = "https://itunes.apple.com/search?country=cn&entity=software&limit=2&term=${URLEncoder.encode(brandQuery, "UTF-8")}"
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 5_000
+            readTimeout = 6_000
+            instanceFollowRedirects = true
+            setRequestProperty("User-Agent", "Mozilla/5.0")
+        }
+        return try {
+            if (conn.responseCode != HttpURLConnection.HTTP_OK) return null
+            val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val json = JSONObject(body)
+            val results = json.optJSONArray("results") ?: return null
+            val qChars = brandQuery.lowercase(Locale.CHINA).filter { !it.isWhitespace() }.toSet()
+            for (i in 0 until results.length()) {
+                val item = results.optJSONObject(i) ?: continue
+                val trackName = item.optString("trackName").lowercase(Locale.CHINA)
+                val sellerName = item.optString("sellerName").lowercase(Locale.CHINA)
+                val combined = "$trackName $sellerName"
+                val overlap = qChars.count { combined.contains(it) }
+                val minNeed = if (qChars.size <= 2) qChars.size else 2
+                if (overlap >= minNeed) {
+                    val art = item.optString("artworkUrl100").trim()
+                    if (art.isNotEmpty()) {
+                        return art.replace("100x100bb.jpg", "180x180bb.jpg")
+                    }
+                }
+            }
+            null
+        } catch (_: Exception) {
+            null
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun downloadBytes(urlStr: String): ByteArray? {
+        val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 6_000
+            readTimeout = 8_000
+            instanceFollowRedirects = true
+            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 15)")
+        }
+        return try {
+            if (conn.responseCode == HttpURLConnection.HTTP_OK) {
+                conn.inputStream.use { it.readBytes() }.takeIf { it.size > 200 }
+            } else null
+        } catch (_: Exception) {
+            null
+        } finally {
+            conn.disconnect()
+        }
     }
 
     private fun renderBrandBadge(spec: BrandSpec, sizePx: Int): Bitmap {
@@ -375,7 +494,6 @@ object BrandLogoProvider {
         val canvas = Canvas(bmp)
         val r = sizePx / 2f
 
-        // Smooth diagonal brand gradient circle
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
                 0f, 0f, sizePx.toFloat(), sizePx.toFloat(),
@@ -384,7 +502,6 @@ object BrandLogoProvider {
         }
         canvas.drawCircle(r, r, r, bgPaint)
 
-        // Subtle inner glossy highlight at top
         val glossPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
                 0f, 0f, 0f, r * 1.15f,
@@ -395,14 +512,11 @@ object BrandLogoProvider {
         }
         canvas.drawCircle(r, r, r - sizePx * 0.02f, glossPaint)
 
-        // Optional iconic brand accent dot (e.g. SF Express red dot, China Mobile green dot, State Grid yellow spark)
         if (spec.accentDot != 0) {
             val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = spec.accentDot }
-            val dotR = sizePx * 0.095f
-            canvas.drawCircle(sizePx * 0.77f, sizePx * 0.25f, dotR, dotPaint)
+            canvas.drawCircle(sizePx * 0.77f, sizePx * 0.25f, sizePx * 0.095f, dotPaint)
         }
 
-        // Primary brand mark text
         val mainLen = spec.label.length
         val mainSizeFactor = when {
             mainLen <= 1 -> 0.48f
@@ -449,7 +563,7 @@ object BrandLogoProvider {
         return bmp
     }
 
-    private fun toCircularLogo(src: Bitmap, sizePx: Int): Bitmap {
+    private fun toCircularLogo(src: Bitmap, sizePx: Int, fullBleed: Boolean): Bitmap {
         val out = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         val path = Path().apply {
@@ -457,18 +571,27 @@ object BrandLogoProvider {
         }
         canvas.save()
         canvas.clipPath(path)
-        // Clean white backdrop so transparent PNG logos pop crisply on dark One UI cards
         canvas.drawColor(Color.WHITE)
 
-        val pad = (sizePx * 0.08f)
-        val avail = sizePx - pad * 2f
-        val scale = minOf(avail / src.width.toFloat(), avail / src.height.toFloat())
-        val dw = src.width * scale
-        val dh = src.height * scale
-        val left = (sizePx - dw) / 2f
-        val top = (sizePx - dh) / 2f
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        canvas.drawBitmap(src, null, RectF(left, top, left + dw, top + dh), paint)
+        if (fullBleed) {
+            // Center-crop edge-to-edge so full-bleed App Store icons look like native circular orbs
+            val scale = maxOf(sizePx / src.width.toFloat(), sizePx / src.height.toFloat())
+            val dw = src.width * scale
+            val dh = src.height * scale
+            val left = (sizePx - dw) / 2f
+            val top = (sizePx - dh) / 2f
+            canvas.drawBitmap(src, null, RectF(left, top, left + dw, top + dh), paint)
+        } else {
+            val pad = sizePx * 0.10f
+            val avail = sizePx - pad * 2f
+            val scale = minOf(avail / src.width.toFloat(), avail / src.height.toFloat())
+            val dw = src.width * scale
+            val dh = src.height * scale
+            val left = (sizePx - dw) / 2f
+            val top = (sizePx - dh) / 2f
+            canvas.drawBitmap(src, null, RectF(left, top, left + dw, top + dh), paint)
+        }
         canvas.restore()
         return out
     }
@@ -478,11 +601,13 @@ object BrandLogoProvider {
             "紧急政务" -> 0xFFB91C1C.toInt() to 0xFF7F1D1D.toInt()
             "水电燃气" -> 0xFF0F766E.toInt() to 0xFF115E59.toInt()
             "快递外卖" -> 0xFFD97706.toInt() to 0xFFB45309.toInt()
-            "银行保险" -> 0xFF1D4ED8.toInt() to 0xFF1E3A8A.toInt()
+            "银行信用" -> 0xFF1D4ED8.toInt() to 0xFF1E3A8A.toInt()
+            "保险证券" -> 0xFF6D28D9.toInt() to 0xFF4C1D95.toInt()
             "通信运营商" -> 0xFF0284C7.toInt() to 0xFF0369A1.toInt()
             "出行航空" -> 0xFF4F46E5.toInt() to 0xFF3730A3.toInt()
             "互联网电商" -> 0xFFEA580C.toInt() to 0xFFC2410C.toInt()
-            "手机家电" -> 0xFF334155.toInt() to 0xFF1E293B.toInt()
+            "手机数码" -> 0xFF334155.toInt() to 0xFF1E293B.toInt()
+            "家电家居" -> 0xFF0369A1.toInt() to 0xFF0C4A6E.toInt()
             "汽车服务" -> 0xFF18181B.toInt() to 0xFF09090B.toInt()
             else -> 0xFF2563EB.toInt() to 0xFF1E40AF.toInt()
         }

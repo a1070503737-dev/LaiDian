@@ -302,12 +302,32 @@
                 android:textColor="#94A3B8"
                 android:textSize="13sp" />
 
-            <Button
-                android:id="@+id/btnUpdateDb"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:text="立即更新防诈/骚扰号码库" />
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnUpdateDb"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:text="更新号码库与黄页"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/btnThirdPartyConfig"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#1F2937"
+                    android:text="第三方源 / API 设置"
+                    android:textColor="#E2E8F0"
+                    android:textSize="12sp" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- 自定义号码备注 -->

@@ -16,7 +16,8 @@ data class YellowPageEntry(
     val category: String,
     val desc: String,
     val keywords: String,
-    val logo: String = ""
+    val logo: String = "",
+    val domain: String = ""
 )
 
 data class YellowPagesStatus(
@@ -30,6 +31,7 @@ object YellowPagesRepository {
     private const val REPO_OWNER = "a1070503737-dev"
     private const val REPO_NAME = "LaiDian"
     private const val FILE_NAME = "yellow_pages.json"
+    private const val CUSTOM_FILE_NAME = "custom_yellow_pages.dat"
 
     private val REMOTE_URLS = listOf(
         "GitHub 直连" to "https://raw.githubusercontent.com/$REPO_OWNER/$REPO_NAME/main/db/$FILE_NAME",
@@ -60,7 +62,7 @@ object YellowPagesRepository {
             runCatching { parse(localFile.readText(Charsets.UTF_8)) }.getOrNull()
         } else null
 
-        loaded = when {
+        val baseDb = when {
             localDb != null && assetDb != null -> {
                 if (isNewerVersion(localDb.version, assetDb.version) || localDb.version == assetDb.version) {
                     localDb
@@ -73,6 +75,24 @@ object YellowPagesRepository {
             assetDb != null -> assetDb
             else -> LoadedYellowPages("0", "-", emptyList(), emptyMap(), emptyList())
         }
+        loaded = mergeCustomYellowPages(context, baseDb)
+    }
+
+    private fun mergeCustomYellowPages(context: Context, base: LoadedYellowPages): LoadedYellowPages {
+        val customFile = File(context.filesDir, CUSTOM_FILE_NAME)
+        if (!customFile.exists()) return base
+        val extra = runCatching { parseFlexible(customFile.readText(Charsets.UTF_8)) }.getOrNull() ?: return base
+        if (extra.items.isEmpty()) return base
+        val mergedItems = ArrayList<YellowPageEntry>(base.items.size + extra.items.size)
+        val mergedByNum = LinkedHashMap<String, YellowPageEntry>(base.byNumber)
+        val mergedCats = LinkedHashSet<String>(base.categories)
+        mergedItems.addAll(extra.items)
+        mergedItems.addAll(base.items)
+        for (e in extra.items) {
+            mergedByNum[e.number] = e
+            mergedCats.add(e.category)
+        }
+        return base.copy(items = mergedItems, byNumber = mergedByNum, categories = mergedCats.toList())
     }
 
     fun getAll(context: Context): List<YellowPageEntry> {
@@ -130,10 +150,32 @@ object YellowPagesRepository {
                         tmpFile.delete()
                     }
                     synchronized(this@YellowPagesRepository) {
-                        loaded = parsed
+                        loaded = mergeCustomYellowPages(context, parsed)
                     }
+                    var finalSrc = srcName
+                    val customUrl = ThirdPartyConfig.getCustomYellowPagesUrl(context)
+                    if (customUrl.isNotBlank()) {
+                        runCatching {
+                            val customRaw = fetchText(customUrl)
+                            val parsedCustom = parseFlexible(customRaw)
+                            if (parsedCustom.items.isNotEmpty()) {
+                                File(context.filesDir, CUSTOM_FILE_NAME).writeText(customRaw, Charsets.UTF_8)
+                                synchronized(this@YellowPagesRepository) {
+                                    loaded = mergeCustomYellowPages(context, parsed)
+                                }
+                                finalSrc = "$srcName + 第三方黄页"
+                            }
+                        }
+                    } else {
+                        val cf = File(context.filesDir, CUSTOM_FILE_NAME)
+                        if (cf.exists()) {
+                            cf.delete()
+                            synchronized(this@YellowPagesRepository) { loaded = parsed }
+                        }
+                    }
+                    val active = loaded ?: parsed
                     return@withContext Result.success(
-                        YellowPagesStatus(parsed.version, parsed.updatedAt, parsed.items.size, parsed.categories) to srcName
+                        YellowPagesStatus(active.version, active.updatedAt, active.items.size, active.categories) to finalSrc
                     )
                 } catch (e: Throwable) {
                     lastErr = e
@@ -141,6 +183,31 @@ object YellowPagesRepository {
             }
             Result.failure(lastErr ?: IllegalStateException("无法连接生活黄页云端库"))
         }
+
+    private fun parseFlexible(rawText: String): LoadedYellowPages {
+        val trimmed = rawText.trim()
+        if (trimmed.startsWith("{")) return parse(trimmed)
+        // Plain text / CSV: "number,name[,category[,desc[,logo]]]"
+        val items = ArrayList<YellowPageEntry>()
+        val byNum = LinkedHashMap<String, YellowPageEntry>()
+        val cats = LinkedHashSet<String>()
+        for (line in trimmed.lines()) {
+            val l = line.trim()
+            if (l.isEmpty() || l.startsWith("#") || l.startsWith("//")) continue
+            val parts = l.split(",")
+            val num = parts.getOrNull(0).orEmpty().replace(Regex("[^0-9]"), "")
+            val name = parts.getOrNull(1).orEmpty().trim()
+            if (num.length < 3 || name.isEmpty()) continue
+            val cat = parts.getOrNull(2).orEmpty().trim().ifEmpty { "第三方黄页" }
+            val desc = parts.getOrNull(3).orEmpty().trim()
+            val logo = parts.getOrNull(4).orEmpty().trim()
+            val e = YellowPageEntry(name, num, num, cat, desc, "$name $cat $num", logo, "")
+            items.add(e)
+            byNum[num] = e
+            cats.add(cat)
+        }
+        return LoadedYellowPages("custom", "-", items, byNum, cats.toList())
+    }
 
     private fun parse(jsonText: String): LoadedYellowPages {
         val root = JSONObject(jsonText)
@@ -162,7 +229,8 @@ object YellowPagesRepository {
                 val desc = o.optString("desc").trim()
                 val keywords = o.optString("keywords").trim()
                 val logo = o.optString("logo").trim()
-                val entry = YellowPageEntry(name, num, display, category, desc, keywords, logo)
+                val domain = o.optString("domain").trim()
+                val entry = YellowPageEntry(name, num, display, category, desc, keywords, logo, domain)
                 items.add(entry)
                 if (!byNumber.containsKey(num)) {
                     byNumber[num] = entry

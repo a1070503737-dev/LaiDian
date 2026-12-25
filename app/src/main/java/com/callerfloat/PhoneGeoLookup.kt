@@ -22,6 +22,7 @@ data class CallerInfo(
     val risk: RiskLevel,
     val isLoadingOnline: Boolean = false,
     val logoUrl: String = "",
+    val brandDomain: String = "",
     val brandCategory: String = ""
 )
 

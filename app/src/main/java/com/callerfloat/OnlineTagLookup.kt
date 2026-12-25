@@ -115,6 +115,7 @@ object OnlineTagLookup {
                 risk = dbMatch.risk,
                 isLoadingOnline = false,
                 logoUrl = ypEntry?.logo.orEmpty(),
+                brandDomain = ypEntry?.domain.orEmpty(),
                 brandCategory = ypEntry?.category.orEmpty()
             )
         }
@@ -129,6 +130,7 @@ object OnlineTagLookup {
                 risk = RiskLevel.SERVICE,
                 isLoadingOnline = false,
                 logoUrl = yp.logo,
+                brandDomain = yp.domain,
                 brandCategory = yp.category
             )
         }
@@ -176,7 +178,9 @@ object OnlineTagLookup {
         }
         val clean = instant.rawNumber
 
-        val found = querySogouMobile(clean) ?: queryBingCn(clean)
+        val found = queryCustomApi(context, clean)
+            ?: querySogouMobile(clean)
+            ?: queryBingCn(clean)
         if (found != null) {
             val (tagText, srcName) = found
             putCachedTag(context, clean, tagText, srcName)
@@ -204,6 +208,44 @@ object OnlineTagLookup {
             RiskLevel.NORMAL -> 0
         }
         return if (weight(a) >= weight(b)) a else b
+    }
+
+    private fun queryCustomApi(context: Context, clean: String): Pair<String, String>? {
+        val tpl = ThirdPartyConfig.getCustomLookupApiUrl(context)
+        if (tpl.isBlank()) return null
+        return try {
+            val url = if (tpl.contains("{number}")) {
+                tpl.replace("{number}", URLEncoder.encode(clean, "UTF-8"))
+            } else {
+                val sep = if (tpl.contains("?")) "&" else "?"
+                "${tpl}${sep}number=${URLEncoder.encode(clean, "UTF-8")}"
+            }
+            val body = httpGet(url, 4000)?.trim() ?: return null
+            if (body.isEmpty()) return null
+            if (body.startsWith("{")) {
+                val json = org.json.JSONObject(body)
+                val extracted = extractTagFromJson(json)
+                if (!extracted.isNullOrBlank()) return extracted to "第三方自定义API"
+            } else if (body.length in 2..40 && !body.contains("<html", ignoreCase = true)) {
+                return body to "第三方自定义API"
+            }
+            null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun extractTagFromJson(json: org.json.JSONObject): String? {
+        val directKeys = listOf("tag", "label", "mark", "type", "name", "company", "caller", "title", "desc")
+        for (k in directKeys) {
+            val v = json.optString(k).trim()
+            if (v.length in 2..36 && v != "null" && v != "ok" && v != "success") return v
+        }
+        for (nestKey in listOf("data", "result", "info")) {
+            val sub = json.optJSONObject(nestKey) ?: continue
+            extractTagFromJson(sub)?.let { return it }
+        }
+        return null
     }
 
     private fun querySogouMobile(clean: String): Pair<String, String>? {

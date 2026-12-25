@@ -821,12 +821,13 @@ class FloatingOverlayService : Service() {
         (bubbleRoot.background?.mutate() as? GradientDrawable)?.setStroke((2f * density).toInt(), accentColor)
 
         // Render company/brand logo in both expanded card AND collapsed floating bubble
-        val logoPx = (56f * density).toInt().coerceAtLeast(128)
+        val logoPx = (56f * density).toInt().coerceAtLeast(144)
         val instantLogo = BrandLogoProvider.getLogoSync(
             context = this,
             cleanNumber = info.rawNumber,
             tagOrName = info.tag,
             logoUrl = info.logoUrl,
+            domain = info.brandDomain,
             category = info.brandCategory,
             sizePx = logoPx
         )
@@ -842,19 +843,24 @@ class FloatingOverlayService : Service() {
             bubbleTextGroup.visibility = View.VISIBLE
         }
 
-        // If Yellow Pages entry specifies a cloud PNG logo, load & upgrade live seamlessly
-        if (info.logoUrl.isNotBlank()) {
+        // Load real official HD company logo (Apple App Store CDN / favicon / custom PNG) & cache to disk
+        if (ThirdPartyConfig.isCloudLogosEnabled(this) &&
+            (info.logoUrl.isNotBlank() || info.brandDomain.isNotBlank() || info.tag.isNotBlank())
+        ) {
             logoJob?.cancel()
             logoJob = scope.launch {
-                val cloudBmp = BrandLogoProvider.loadCloudLogoAsync(
-                    this@FloatingOverlayService,
-                    info.logoUrl,
-                    logoPx
+                val realBmp = BrandLogoProvider.loadRealLogoAsync(
+                    context = this@FloatingOverlayService,
+                    cleanNumber = info.rawNumber,
+                    tagOrName = info.tag,
+                    logoUrl = info.logoUrl,
+                    domain = info.brandDomain,
+                    sizePx = logoPx
                 )
-                if (cloudBmp != null && overlayView != null && currentInfo?.rawNumber == info.rawNumber) {
-                    ivOverlayLogo.setImageBitmap(cloudBmp)
+                if (realBmp != null && overlayView != null && currentInfo?.rawNumber == info.rawNumber) {
+                    ivOverlayLogo.setImageBitmap(realBmp)
                     ivOverlayLogo.visibility = View.VISIBLE
-                    ivBubbleLogo.setImageBitmap(cloudBmp)
+                    ivBubbleLogo.setImageBitmap(realBmp)
                     ivBubbleLogo.visibility = View.VISIBLE
                     bubbleTextGroup.visibility = View.GONE
                 }

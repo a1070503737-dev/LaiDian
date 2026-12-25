@@ -40,6 +40,7 @@ object SpamDatabase {
     private const val REPO_OWNER = "a1070503737-dev"
     private const val REPO_NAME = "LaiDian"
     private const val DB_FILE_NAME = "spam_db.json"
+    private const val CUSTOM_DB_FILE_NAME = "custom_spam_db.dat"
     private const val PREF_DB = "spam_db_meta"
     private const val KEY_LAST_SYNC_MS = "last_sync_ms"
     private const val KEY_SOURCE = "db_source"
@@ -87,7 +88,7 @@ object SpamDatabase {
             runCatching { parseDb(localFile.readText(Charsets.UTF_8)) }.getOrNull()
         } else null
 
-        loaded = when {
+        val baseDb = when {
             localDb != null && assetDb != null -> {
                 if (isNewerVersion(localDb.version, assetDb.version) || localDb.version == assetDb.version) {
                     localDb
@@ -101,6 +102,20 @@ object SpamDatabase {
             assetDb != null -> assetDb
             else -> LoadedDb("0", "-", emptyMap(), emptyList())
         }
+        loaded = mergeCustomSpamFile(context, baseDb)
+    }
+
+    private fun mergeCustomSpamFile(context: Context, base: LoadedDb): LoadedDb {
+        val customFile = File(context.filesDir, CUSTOM_DB_FILE_NAME)
+        if (!customFile.exists()) return base
+        val extra = runCatching { parseFlexible(customFile.readText(Charsets.UTF_8)) }.getOrNull() ?: return base
+        if (extra.exactMap.isEmpty() && extra.prefixRules.isEmpty()) return base
+        val mergedExact = LinkedHashMap<String, ExactRule>(base.exactMap)
+        mergedExact.putAll(extra.exactMap)
+        val mergedPrefixes = (base.prefixRules + extra.prefixRules)
+            .distinctBy { "${it.prefix}_${it.minLen}" }
+            .sortedByDescending { it.prefix.length }
+        return base.copy(exactMap = mergedExact, prefixRules = mergedPrefixes)
     }
 
     /**
@@ -201,7 +216,7 @@ object SpamDatabase {
                             tmpFile.delete()
                         }
                         synchronized(this@SpamDatabase) {
-                            loaded = remoteDb
+                            loaded = mergeCustomSpamFile(context, remoteDb)
                         }
                         prefs.edit()
                             .putLong(KEY_LAST_SYNC_MS, System.currentTimeMillis())
@@ -211,14 +226,38 @@ object SpamDatabase {
                         prefs.edit().putLong(KEY_LAST_SYNC_MS, System.currentTimeMillis()).apply()
                     }
 
+                    // Also sync user's custom third-party spam DB subscription if configured
+                    val customUrl = ThirdPartyConfig.getCustomSpamDbUrl(context)
+                    var finalSource = sourceName
+                    if (customUrl.isNotBlank()) {
+                        runCatching {
+                            val customRaw = fetchText(customUrl)
+                            val parsedCustom = parseFlexible(customRaw)
+                            if (parsedCustom.exactMap.isNotEmpty() || parsedCustom.prefixRules.isNotEmpty()) {
+                                File(context.filesDir, CUSTOM_DB_FILE_NAME).writeText(customRaw, Charsets.UTF_8)
+                                synchronized(this@SpamDatabase) {
+                                    loaded = mergeCustomSpamFile(context, remoteDb)
+                                }
+                                finalSource = "$sourceName + 第三方源"
+                            }
+                        }
+                    } else {
+                        val cf = File(context.filesDir, CUSTOM_DB_FILE_NAME)
+                        if (cf.exists()) {
+                            cf.delete()
+                            synchronized(this@SpamDatabase) { loaded = remoteDb }
+                        }
+                    }
+
+                    val active = loaded ?: remoteDb
                     return@withContext Result.success(
                         SpamDbUpdateResult(
                             updated = isNewer,
                             oldVersion = currentDb.version,
-                            newVersion = remoteDb.version,
-                            exactCount = remoteDb.exactMap.size,
-                            prefixCount = remoteDb.prefixRules.size,
-                            sourceUsed = sourceName
+                            newVersion = active.version,
+                            exactCount = active.exactMap.size,
+                            prefixCount = active.prefixRules.size,
+                            sourceUsed = finalSource
                         )
                     )
                 } catch (e: Throwable) {
@@ -227,6 +266,31 @@ object SpamDatabase {
             }
             Result.failure(lastError ?: IllegalStateException("无法连接号码库服务器"))
         }
+
+    private fun parseFlexible(rawText: String): LoadedDb {
+        val trimmed = rawText.trim()
+        if (trimmed.startsWith("{")) return parseDb(trimmed)
+        // Plain text / CSV format: "number,tag[,risk]" or "number tag" per line (# comments ignored)
+        val exactMap = LinkedHashMap<String, ExactRule>()
+        for (line in trimmed.lines()) {
+            val l = line.trim()
+            if (l.isEmpty() || l.startsWith("#") || l.startsWith("//")) continue
+            val parts = if (l.contains(",")) l.split(",") else l.split(Regex("\\s+"), limit = 3)
+            val num = parts.getOrNull(0).orEmpty().replace(Regex("[^0-9]"), "")
+            val tag = parts.getOrNull(1).orEmpty().trim()
+            if (num.length < 3 || tag.isEmpty()) continue
+            val riskRaw = parts.getOrNull(2).orEmpty().trim()
+            val risk = if (riskRaw.isNotEmpty()) {
+                parseRisk(riskRaw)
+            } else if (tag.contains("诈") || tag.contains("高危") || tag.contains("黑")) {
+                RiskLevel.DANGER
+            } else {
+                RiskLevel.WARN
+            }
+            exactMap[num] = ExactRule(tag, "third_party", risk)
+        }
+        return LoadedDb("custom", "-", exactMap, emptyList())
+    }
 
     private fun parseDb(jsonText: String): LoadedDb {
         val root = JSONObject(jsonText)

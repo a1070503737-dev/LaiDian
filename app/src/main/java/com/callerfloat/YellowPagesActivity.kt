@@ -230,12 +230,13 @@ class YellowPagesActivity : AppCompatActivity() {
             holder.tvDesc.text = item.desc.ifBlank { "官方服务热线" }
             holder.tvNumber.text = item.display
 
-            val logoPx = (42f * ctx.resources.displayMetrics.density).toInt().coerceAtLeast(96)
+            val logoPx = (42f * ctx.resources.displayMetrics.density).toInt().coerceAtLeast(120)
             val bmp = BrandLogoProvider.getLogoSync(
                 context = ctx,
                 cleanNumber = item.number,
                 tagOrName = item.name,
                 logoUrl = item.logo,
+                domain = item.domain,
                 category = item.category,
                 sizePx = logoPx
             )
@@ -246,12 +247,21 @@ class YellowPagesActivity : AppCompatActivity() {
                 holder.ivLogo.visibility = View.GONE
             }
 
-            if (item.logo.isNotBlank()) {
+            if (ThirdPartyConfig.isCloudLogosEnabled(ctx) &&
+                (item.logo.isNotBlank() || item.domain.isNotBlank() || item.name.isNotBlank())
+            ) {
                 val expectedKey = holder.boundKey
                 scope.launch {
-                    val cloudBmp = BrandLogoProvider.loadCloudLogoAsync(ctx, item.logo, logoPx)
-                    if (cloudBmp != null && holder.boundKey == expectedKey) {
-                        holder.ivLogo.setImageBitmap(cloudBmp)
+                    val realBmp = BrandLogoProvider.loadRealLogoAsync(
+                        context = ctx,
+                        cleanNumber = item.number,
+                        tagOrName = item.name,
+                        logoUrl = item.logo,
+                        domain = item.domain,
+                        sizePx = logoPx
+                    )
+                    if (realBmp != null && holder.boundKey == expectedKey) {
+                        holder.ivLogo.setImageBitmap(realBmp)
                         holder.ivLogo.visibility = View.VISIBLE
                     }
                 }

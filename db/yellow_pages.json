@@ -1,116 +1,1829 @@
 {
-  "version": "2026.12.25.1",
+  "version": "2026.12.25.2",
   "updated_at": "2026-12-25",
-  "description": "中国大陆常用生活黄页官方服务热线库",
+  "description": "中国大陆 170+ 官方生活黄页热线库（内置苹果官方高清品牌 Logo）",
   "items": [
-    { "name": "报警服务台", "number": "110", "display": "110", "category": "紧急政务", "desc": "公安紧急报警求助", "keywords": "警察 报警 公安 110" },
-    { "name": "医疗急救中心", "number": "120", "display": "120", "category": "紧急政务", "desc": "救护车与突发医疗急救", "keywords": "医院 急救 救护车 120" },
-    { "name": "火警救援", "number": "119", "display": "119", "category": "紧急政务", "desc": "消防灭火与抢险救援", "keywords": "消防 着火 救援 119" },
-    { "name": "交通事故报警", "number": "122", "display": "122", "category": "紧急政务", "desc": "道路交通事故报警与拥堵求助", "keywords": "交警 车祸 事故 122" },
-    { "name": "国家反诈中心预警", "number": "96110", "display": "96110", "category": "紧急政务", "desc": "反电信网络诈骗劝阻与咨询热线", "keywords": "反诈 诈骗 预警 公安 96110" },
-    { "name": "政务服务便民热线", "number": "12345", "display": "12345", "category": "紧急政务", "desc": "市长热线 · 政务咨询、投诉与求助", "keywords": "市长 政务 投诉 民生 12345" },
-    { "name": "消费者投诉举报", "number": "12315", "display": "12315", "category": "紧急政务", "desc": "市场监管局消费维权与举报", "keywords": "维权 投诉 市场监管 消协 12315" },
-    { "name": "公安交管服务", "number": "12123", "display": "12123", "category": "紧急政务", "desc": "违章查询、驾照、车牌与挪车服务", "keywords": "交管 违章 驾照 挪车 车管所 12123" },
-    { "name": "人社与社保热线", "number": "12333", "display": "12333", "category": "紧急政务", "desc": "养老医保、社保卡与劳动维权", "keywords": "社保 医保 养老 劳动 工资 12333" },
-    { "name": "税务纳税服务", "number": "12366", "display": "12366", "category": "紧急政务", "desc": "个税申报、发票查询与税务咨询", "keywords": "税务 个税 发票 12366" },
-    { "name": "住房公积金热线", "number": "12329", "display": "12329", "category": "紧急政务", "desc": "公积金查询、提取与房贷咨询", "keywords": "公积金 买房 租房 贷款 12329" },
-    { "name": "交通运输监督", "number": "12328", "display": "12328", "category": "紧急政务", "desc": "公交、出租车、网约车与高速投诉", "keywords": "交通 出租车 公交 客运 12328" },
-    { "name": "医保服务热线", "number": "12393", "display": "12393", "category": "紧急政务", "desc": "医疗保障报销与异地就医咨询", "keywords": "医保 报销 异地就医 12393" },
-    { "name": "不良信息举报中心", "number": "12321", "display": "12321", "category": "紧急政务", "desc": "骚扰电话、垃圾短信与违规App举报", "keywords": "骚扰 垃圾短信 举报 12321" },
-    { "name": "法院诉讼服务", "number": "12368", "display": "12368", "category": "紧急政务", "desc": "人民法院案件查询与诉讼咨询", "keywords": "法院 诉讼 法律 12368" },
-    { "name": "检察服务热线", "number": "12309", "display": "12309", "category": "紧急政务", "desc": "人民检察院控告申诉与法律咨询", "keywords": "检察院 法律 12309" },
-    { "name": "文化和旅游服务", "number": "12301", "display": "12301", "category": "紧急政务", "desc": "景区投诉与旅游维权热线", "keywords": "旅游 景区 酒店 投诉 12301" },
-
-    { "name": "国家电网供电服务", "number": "95598", "display": "95598", "category": "水电燃气", "desc": "7×24小时停电报修、电费查询与业务办理", "keywords": "电费 停电 供电 国家电网 95598" },
-    { "name": "南方电网供电服务", "number": "95598", "display": "95598", "category": "水电燃气", "desc": "粤桂滇黔琼五省供电报修与电费查询", "keywords": "南网 南方电网 电费 停电 95598" },
-    { "name": "新奥燃气", "number": "95158", "display": "95158", "category": "水电燃气", "desc": "全国统一24小时燃气报修与缴费热线", "keywords": "燃气 煤气 天然气 新奥 95158" },
-    { "name": "华润燃气", "number": "95777", "display": "95777", "category": "水电燃气", "desc": "24小时天然气抢险报修与安检服务", "keywords": "燃气 天然气 华润 95777" },
-    { "name": "中国燃气", "number": "95007", "display": "95007", "category": "水电燃气", "desc": "中燃全国统一燃气客服与抢修", "keywords": "燃气 天然气 中燃 中国燃气 95007" },
-    { "name": "昆仑燃气", "number": "956100", "display": "956100", "category": "水电燃气", "desc": "中石油昆仑燃气全国统一服务热线", "keywords": "燃气 天然气 昆仑 中石油 956100" },
-
-    { "name": "顺丰速运", "number": "95338", "display": "95338", "category": "快递外卖", "desc": "寄件查件、理赔与官方客服", "keywords": "顺丰 sf 快递 寄件 95338" },
-    { "name": "京东物流", "number": "950616", "display": "950616", "category": "快递外卖", "desc": "京东快递寄件查询与售后", "keywords": "京东 快递 物流 jd 950616" },
-    { "name": "中国邮政 EMS", "number": "11183", "display": "11183", "category": "快递外卖", "desc": "邮政特快专递查件与投诉", "keywords": "邮政 ems 快递 挂号信 11183" },
-    { "name": "中国邮政综合客服", "number": "11185", "display": "11185", "category": "快递外卖", "desc": "邮政包裹、报刊与普遍服务", "keywords": "邮政 包裹 11185" },
-    { "name": "中通快递", "number": "95311", "display": "95311", "category": "快递外卖", "desc": "中通官方查件、寄件与理赔", "keywords": "中通 快递 zto 95311" },
-    { "name": "圆通速递", "number": "95554", "display": "95554", "category": "快递外卖", "desc": "圆通官方客服与快递查询", "keywords": "圆通 快递 yto 95554" },
-    { "name": "申通快递", "number": "95543", "display": "95543", "category": "快递外卖", "desc": "申通官方客服与售后", "keywords": "申通 快递 sto 95543" },
-    { "name": "韵达快递", "number": "95546", "display": "95546", "category": "快递外卖", "desc": "韵达官方查件与售后", "keywords": "韵达 快递 95546" },
-    { "name": "德邦快递", "number": "95353", "display": "95353", "category": "快递外卖", "desc": "大件快递与零担物流客服", "keywords": "德邦 物流 大件 快递 95353" },
-    { "name": "极兔速递", "number": "956025", "display": "956025", "category": "快递外卖", "desc": "极兔快递官方客服", "keywords": "极兔 快递 jt 956025" },
-    { "name": "菜鸟裹裹 / 驿站", "number": "9519666", "display": "9519666", "category": "快递外卖", "desc": "菜鸟驿站取件、寄件与物流售后", "keywords": "菜鸟 驿站 裹裹 快递 9519666" },
-    { "name": "跨越速运", "number": "95324", "display": "95324", "category": "快递外卖", "desc": "企业件与限时航空物流", "keywords": "跨越 速运 物流 95324" },
-    { "name": "美团官方客服", "number": "10107888", "display": "1010-7888", "category": "快递外卖", "desc": "美团外卖、团购、酒店消费者热线", "keywords": "美团 外卖 团购 酒店 10107888" },
-    { "name": "美团优选客服", "number": "10109777", "display": "1010-9777", "category": "快递外卖", "desc": "美团优选买菜售后热线", "keywords": "美团 优选 买菜 10109777" },
-    { "name": "饿了么官方客服", "number": "10105757", "display": "1010-5757", "category": "快递外卖", "desc": "饿了么外卖订单与配送售后", "keywords": "饿了么 外卖 配送 10105757" },
-
-    { "name": "中国工商银行", "number": "95588", "display": "95588", "category": "银行保险", "desc": "工行储蓄卡、信用卡与挂失", "keywords": "工商 工行 icbc 银行 挂失 95588" },
-    { "name": "中国建设银行", "number": "95533", "display": "95533", "category": "银行保险", "desc": "建行借记卡、信用卡与房贷客服", "keywords": "建设 建行 ccb 银行 95533" },
-    { "name": "中国农业银行", "number": "95599", "display": "95599", "category": "银行保险", "desc": "农行综合客服与信用卡服务", "keywords": "农业 农行 abc 银行 95599" },
-    { "name": "中国银行", "number": "95566", "display": "95566", "category": "银行保险", "desc": "中行跨境汇款、外币与银行卡客服", "keywords": "中行 中国银行 boc 外汇 95566" },
-    { "name": "交通银行", "number": "95559", "display": "95559", "category": "银行保险", "desc": "交行综合银行服务热线", "keywords": "交通 交行 银行 95559" },
-    { "name": "招商银行", "number": "95555", "display": "95555", "category": "银行保险", "desc": "招行储蓄卡、理财与客服", "keywords": "招商 招行 cmb 银行 95555" },
-    { "name": "中国邮政储蓄银行", "number": "95580", "display": "95580", "category": "银行保险", "desc": "邮储银行综合客户服务", "keywords": "邮储 邮政 银行 95580" },
-    { "name": "中国平安", "number": "95511", "display": "95511", "category": "银行保险", "desc": "平安银行、车险、寿险综合热线", "keywords": "平安 车险 保险 银行 95511" },
-    { "name": "中国民生银行", "number": "95568", "display": "95568", "category": "银行保险", "desc": "民生银行客服热线", "keywords": "民生 银行 95568" },
-    { "name": "浦发银行", "number": "95528", "display": "95528", "category": "银行保险", "desc": "浦发银行综合客服", "keywords": "浦发 银行 95528" },
-    { "name": "兴业银行", "number": "95561", "display": "95561", "category": "银行保险", "desc": "兴业银行综合客服", "keywords": "兴业 银行 95561" },
-    { "name": "中国光大银行", "number": "95595", "display": "95595", "category": "银行保险", "desc": "光大银行综合客服", "keywords": "光大 银行 95595" },
-    { "name": "中信银行", "number": "95558", "display": "95558", "category": "银行保险", "desc": "中信银行储蓄卡与信用卡", "keywords": "中信 银行 95558" },
-    { "name": "广发银行", "number": "95508", "display": "95508", "category": "银行保险", "desc": "广发银行综合与信用卡客服", "keywords": "广发 银行 95508" },
-    { "name": "华夏银行", "number": "95577", "display": "95577", "category": "银行保险", "desc": "华夏银行综合客服", "keywords": "华夏 银行 95577" },
-    { "name": "中国人民保险 PICC", "number": "95518", "display": "95518", "category": "银行保险", "desc": "人保车险报案、道路救援与理赔", "keywords": "人保 picc 车险 报案 救援 保险 95518" },
-    { "name": "中国人寿", "number": "95519", "display": "95519", "category": "银行保险", "desc": "中国人寿保单查询与理赔", "keywords": "国寿 人寿 保险 95519" },
-    { "name": "太平洋保险", "number": "95500", "display": "95500", "category": "银行保险", "desc": "太保车险报案、救援与寿险", "keywords": "太保 太平洋 车险 保险 95500" },
-    { "name": "泰康保险", "number": "95522", "display": "95522", "category": "银行保险", "desc": "泰康人寿与医疗险服务", "keywords": "泰康 保险 95522" },
-    { "name": "阳光保险", "number": "95510", "display": "95510", "category": "银行保险", "desc": "阳光车险报案与理赔", "keywords": "阳光 车险 保险 95510" },
-    { "name": "众安保险", "number": "95303", "display": "95303", "category": "银行保险", "desc": "众安互联网保险与百万医疗客服", "keywords": "众安 医疗险 保险 95303" },
-
-    { "name": "中国移动", "number": "10086", "display": "10086", "category": "通信运营商", "desc": "话费宽带、套餐与人工客服", "keywords": "移动 宽带 话费 流量 10086" },
-    { "name": "中国联通", "number": "10010", "display": "10010", "category": "通信运营商", "desc": "联通宽带、套餐与人工客服", "keywords": "联通 宽带 话费 流量 10010" },
-    { "name": "中国电信", "number": "10000", "display": "10000", "category": "通信运营商", "desc": "电信宽带报修、话费与客服", "keywords": "电信 宽带 话费 光猫 10000" },
-    { "name": "中国广电", "number": "10099", "display": "10099", "category": "通信运营商", "desc": "广电5G号卡与有线电视客服", "keywords": "广电 5G 有线电视 10099" },
-
-    { "name": "铁路 12306", "number": "12306", "display": "12306", "category": "出行航空", "desc": "高铁动车订票、退改签与失物招领", "keywords": "高铁 火车 铁路 订票 12306" },
-    { "name": "全国高速公路报警救援", "number": "12122", "display": "12122", "category": "出行航空", "desc": "高速公路故障拖车与事故救援", "keywords": "高速 拖车 救援 抛锚 12122" },
-    { "name": "滴滴出行客服", "number": "4000000999", "display": "400-000-0999", "category": "出行航空", "desc": "打车订单、遗失物品与安全客服", "keywords": "滴滴 打车 网约车 丢东西 4000000999" },
-    { "name": "中国国际航空", "number": "95583", "display": "95583", "category": "出行航空", "desc": "国航机票退改签与航班动态", "keywords": "国航 航空 机票 飞机 95583" },
-    { "name": "中国南方航空", "number": "95539", "display": "95539", "category": "出行航空", "desc": "南航机票退改与值机服务", "keywords": "南航 航空 机票 95539" },
-    { "name": "中国东方航空", "number": "95530", "display": "95530", "category": "出行航空", "desc": "东航机票退改与里程服务", "keywords": "东航 航空 机票 95530" },
-    { "name": "海南航空", "number": "95339", "display": "95339", "category": "出行航空", "desc": "海航官方订票与客服", "keywords": "海航 航空 机票 95339" },
-    { "name": "厦门航空", "number": "95557", "display": "95557", "category": "出行航空", "desc": "厦航官方机票与客服", "keywords": "厦航 航空 机票 95557" },
-    { "name": "深圳航空", "number": "95361", "display": "95361", "category": "出行航空", "desc": "深航官方客服热线", "keywords": "深航 航空 机票 95361" },
-    { "name": "四川航空", "number": "95378", "display": "95378", "category": "出行航空", "desc": "川航官方客服热线", "keywords": "川航 航空 机票 95378" },
-    { "name": "春秋航空", "number": "95524", "display": "95524", "category": "出行航空", "desc": "春秋航空机票与行李咨询", "keywords": "春秋 航空 机票 95524" },
-    { "name": "携程旅行", "number": "95010", "display": "95010", "category": "出行航空", "desc": "酒店、机票、火车票订单售后", "keywords": "携程 酒店 机票 旅游 95010" },
-    { "name": "去哪儿网", "number": "95117", "display": "95117", "category": "出行航空", "desc": "机票酒店预订与退改客服", "keywords": "去哪儿 酒店 机票 95117" },
-    { "name": "同程旅行", "number": "95711", "display": "95711", "category": "出行航空", "desc": "同程机票酒店与景区订单售后", "keywords": "同程 旅游 机票 95711" },
-
-    { "name": "支付宝官方客服", "number": "95188", "display": "95188", "category": "互联网电商", "desc": "账户安全、转账争议与花呗借呗", "keywords": "支付宝 蚂蚁 支付 95188" },
-    { "name": "微信支付 / 财付通", "number": "95017", "display": "95017", "category": "互联网电商", "desc": "微信支付账单、冻卡与交易申诉", "keywords": "微信 腾讯 支付 财付通 95017" },
-    { "name": "淘宝 / 天猫客服", "number": "9510211", "display": "9510211", "category": "互联网电商", "desc": "淘宝天猫消费者维权与订单售后", "keywords": "淘宝 天猫 阿里 购物 9510211" },
-    { "name": "京东官方客服", "number": "950618", "display": "950618", "category": "互联网电商", "desc": "京东商城订单、退换货与白条", "keywords": "京东 商城 购物 jd 950618" },
-    { "name": "拼多多消费者客服", "number": "02153395288", "display": "021-5339-5288", "category": "互联网电商", "desc": "拼多多订单退款与纠纷处理", "keywords": "拼多多 pdd 购物 退款" },
-    { "name": "抖音综合服务热线", "number": "95152", "display": "95152", "category": "互联网电商", "desc": "抖音账号、内容与综合业务客服", "keywords": "抖音 字节 短视频 95152" },
-    { "name": "抖音电商客服", "number": "950515", "display": "950515", "category": "互联网电商", "desc": "抖音商城购物与直播间售后", "keywords": "抖音 电商 直播 退款 950515" },
-    { "name": "抖音生活服务", "number": "950525", "display": "950525", "category": "互联网电商", "desc": "抖音团购核销与到店售后", "keywords": "抖音 团购 生活服务 950525" },
-    { "name": "美团金融客服", "number": "95172", "display": "95172", "category": "互联网电商", "desc": "美团月付、借钱与金融账单", "keywords": "美团 金融 月付 95172" },
-
-    { "name": "三星中国官方客服", "number": "4008105858", "display": "400-810-5858", "category": "手机家电", "desc": "Galaxy 手机、手表、家电售后与预约维修", "keywords": "三星 samsung galaxy 手机 维修 4008105858" },
-    { "name": "Apple 苹果官方支持", "number": "4006668800", "display": "400-666-8800", "category": "手机家电", "desc": "iPhone / Mac / iPad 售后与 AppleCare", "keywords": "苹果 apple iphone mac ipad 4006668800" },
-    { "name": "华为消费者服务", "number": "950800", "display": "950800", "category": "手机家电", "desc": "7×24小时华为手机、电脑与全场景售后", "keywords": "华为 huawei 手机 维修 950800" },
-    { "name": "小米售后服务热线", "number": "950816", "display": "950816", "category": "手机家电", "desc": "小米手机、米家家电与生态链售后", "keywords": "小米 红米 米家 售后 950816" },
-    { "name": "OPPO 官方服务", "number": "95018", "display": "95018", "category": "手机家电", "desc": "OPPO / 一加手机售后与客服", "keywords": "oppo 一加 手机 95018" },
-    { "name": "vivo 官方客服", "number": "4006789688", "display": "400-678-9688", "category": "手机家电", "desc": "7×24小时 vivo / iQOO 官方售后", "keywords": "vivo iqoo 手机 4006789688" },
-    { "name": "海尔官方服务", "number": "95179", "display": "95179", "category": "手机家电", "desc": "24小时海尔/卡萨帝冰箱洗衣机空调安装维修", "keywords": "海尔 卡萨帝 冰箱 洗衣机 空调 维修 95179" },
-    { "name": "美的官方客服", "number": "4008899315", "display": "400-889-9315", "category": "手机家电", "desc": "美的空调、冰箱、厨电安装与报修", "keywords": "美的 空调 家电 维修 4008899315" },
-    { "name": "格力官方服务", "number": "95082", "display": "95082", "category": "手机家电", "desc": "7×24小时格力空调安装、清洗与维修", "keywords": "格力 空调 维修 清洗 95082" },
-
-    { "name": "比亚迪官方客服", "number": "950858", "display": "950858", "category": "汽车服务", "desc": "比亚迪汽车售前售后与道路救援", "keywords": "比亚迪 byd 汽车 救援 950858" },
-    { "name": "特斯拉 24小时热线", "number": "4009100707", "display": "400-910-0707", "category": "汽车服务", "desc": "Tesla 道路救援、充电与售后支持", "keywords": "特斯拉 tesla 汽车 充电 救援 4009100707" },
-    { "name": "理想汽车服务热线", "number": "4006860900", "display": "400-686-0900", "category": "汽车服务", "desc": "24小时理想汽车售后与道路救援", "keywords": "理想 汽车 救援 4006860900" },
-    { "name": "蔚来汽车服务热线", "number": "4009996699", "display": "400-999-6699", "category": "汽车服务", "desc": "NIO 换电、维保与道路救援", "keywords": "蔚来 nio 换电 汽车 救援 4009996699" },
-    { "name": "小鹏汽车服务热线", "number": "4007836688", "display": "400-783-6688", "category": "汽车服务", "desc": "7×24小时小鹏汽车售后与救援", "keywords": "小鹏 汽车 救援 4007836688" },
-    { "name": "小米汽车服务热线", "number": "4001826888", "display": "400-182-6888", "category": "汽车服务", "desc": "7×24小时小米 SU7 / YU7 售后与道路救援", "keywords": "小米汽车 su7 汽车 救援 4001826888" }
+    {
+      "name": "报警服务台",
+      "number": "110",
+      "display": "110",
+      "category": "紧急政务",
+      "desc": "公安紧急报警求助",
+      "keywords": "警察 报警 公安 110"
+    },
+    {
+      "name": "医疗急救中心",
+      "number": "120",
+      "display": "120",
+      "category": "紧急政务",
+      "desc": "救护车与突发医疗急救",
+      "keywords": "医院 急救 救护车 120"
+    },
+    {
+      "name": "火警救援",
+      "number": "119",
+      "display": "119",
+      "category": "紧急政务",
+      "desc": "消防灭火与抢险救援",
+      "keywords": "消防 着火 救援 119"
+    },
+    {
+      "name": "交通事故报警",
+      "number": "122",
+      "display": "122",
+      "category": "紧急政务",
+      "desc": "道路交通事故报警与拥堵求助",
+      "keywords": "交警 车祸 事故 122"
+    },
+    {
+      "name": "国家反诈中心预警",
+      "number": "96110",
+      "display": "96110",
+      "category": "紧急政务",
+      "desc": "反电信网络诈骗劝阻与咨询热线",
+      "keywords": "反诈 诈骗 预警 公安 96110",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/b0/9e/63/b09e6310-8b2a-2292-9559-1897b89bf91a/AppIcon-0-0-1x_U007emarketing-0-6-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "政务服务便民热线",
+      "number": "12345",
+      "display": "12345",
+      "category": "紧急政务",
+      "desc": "市长热线 · 政务咨询、投诉与求助",
+      "keywords": "市长 政务 投诉 民生 12345",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/bb/e0/9e/bbe09e88-b0e5-ec55-367a-113cb265ddc8/AppIcon-0-0-1x_U007emarketing-0-7-0-sRGB-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "消费者投诉举报",
+      "number": "12315",
+      "display": "12315",
+      "category": "紧急政务",
+      "desc": "市场监管局消费维权与举报",
+      "keywords": "维权 投诉 市场监管 消协 12315",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple114/v4/0f/57/3f/0f573ffd-06fb-8582-c17e-ed6fa0a0decc/AppIcon-0-0-1x_U007emarketing-0-0-0-5-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png/180x180bb.jpg"
+    },
+    {
+      "name": "公安交管服务",
+      "number": "12123",
+      "display": "12123",
+      "category": "紧急政务",
+      "desc": "违章查询、驾照、车牌与挪车服务",
+      "keywords": "交管 违章 驾照 挪车 车管所 12123",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/14/89/9f/14899f3b-f775-7ef3-0e17-7dd3c7a9bc9e/AppIcon-0-0-1x_U007emarketing-0-5-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "人社与社保热线",
+      "number": "12333",
+      "display": "12333",
+      "category": "紧急政务",
+      "desc": "养老医保、社保卡与劳动维权",
+      "keywords": "社保 医保 养老 劳动 工资 12333"
+    },
+    {
+      "name": "税务纳税服务",
+      "number": "12366",
+      "display": "12366",
+      "category": "紧急政务",
+      "desc": "个税申报、发票查询与税务咨询",
+      "keywords": "税务 个税 发票 12366",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/54/15/0b/54150bd8-7ae2-083e-14c1-1e791f066ef8/AppIcon-0-0-1x_U007emarketing-0-7-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "住房公积金热线",
+      "number": "12329",
+      "display": "12329",
+      "category": "紧急政务",
+      "desc": "公积金查询、提取与房贷咨询",
+      "keywords": "公积金 买房 租房 贷款 12329"
+    },
+    {
+      "name": "交通运输监督",
+      "number": "12328",
+      "display": "12328",
+      "category": "紧急政务",
+      "desc": "公交、出租车、网约车与高速投诉",
+      "keywords": "交通 出租车 公交 客运 12328"
+    },
+    {
+      "name": "医保服务热线",
+      "number": "12393",
+      "display": "12393",
+      "category": "紧急政务",
+      "desc": "医疗保障报销与异地就医咨询",
+      "keywords": "医保 报销 异地就医 12393",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/a7/22/49/a7224973-00a8-6f8c-5222-ba678a51646a/AppIcon-0-0-1x_U007emarketing-0-6-0-85-220.jpeg/180x180bb.jpg"
+    },
+    {
+      "name": "不良信息举报中心",
+      "number": "12321",
+      "display": "12321",
+      "category": "紧急政务",
+      "desc": "骚扰电话、垃圾短信与违规App举报",
+      "keywords": "骚扰 垃圾短信 举报 12321"
+    },
+    {
+      "name": "法院诉讼服务",
+      "number": "12368",
+      "display": "12368",
+      "category": "紧急政务",
+      "desc": "人民法院案件查询与诉讼咨询",
+      "keywords": "法院 诉讼 法律 12368"
+    },
+    {
+      "name": "检察服务热线",
+      "number": "12309",
+      "display": "12309",
+      "category": "紧急政务",
+      "desc": "人民检察院控告申诉与法律咨询",
+      "keywords": "检察院 法律 12309"
+    },
+    {
+      "name": "文化和旅游服务",
+      "number": "12301",
+      "display": "12301",
+      "category": "紧急政务",
+      "desc": "景区投诉与旅游维权热线",
+      "keywords": "旅游 景区 酒店 投诉 12301"
+    },
+    {
+      "name": "法律援助热线",
+      "number": "12348",
+      "display": "12348",
+      "category": "紧急政务",
+      "desc": "司法行政免费法律咨询与援助",
+      "keywords": "律师 法律 援助 12348"
+    },
+    {
+      "name": "生态环境举报",
+      "number": "12369",
+      "display": "12369",
+      "category": "紧急政务",
+      "desc": "噪音、污染与环保问题投诉",
+      "keywords": "环保 噪音 污染 12369"
+    },
+    {
+      "name": "纪检监察举报",
+      "number": "12388",
+      "display": "12388",
+      "category": "紧急政务",
+      "desc": "全国纪检监察机关统一举报热线",
+      "keywords": "纪检 举报 12388"
+    },
+    {
+      "name": "青少年服务台",
+      "number": "12355",
+      "display": "12355",
+      "category": "紧急政务",
+      "desc": "青少年心理咨询与权益保护",
+      "keywords": "青少年 心理 12355"
+    },
+    {
+      "name": "邮政业申诉热线",
+      "number": "12305",
+      "display": "12305",
+      "category": "紧急政务",
+      "desc": "快递丢件、延误与野蛮派送申诉",
+      "keywords": "快递 投诉 申诉 邮政局 12305"
+    },
+    {
+      "name": "中国移动",
+      "number": "10086",
+      "display": "10086",
+      "category": "通信运营商",
+      "desc": "话费宽带、套餐与人工客服",
+      "keywords": "移动 宽带 话费 流量 10086",
+      "domain": "10086.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/6c/b1/2b/6cb12b04-241d-1b2b-83b9-a73d04ff5200/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "中国联通",
+      "number": "10010",
+      "display": "10010",
+      "category": "通信运营商",
+      "desc": "联通宽带、套餐与人工客服",
+      "keywords": "联通 宽带 话费 流量 10010",
+      "domain": "10010.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/98/31/a9/9831a9c9-10b2-d431-1b4f-4c7fc4044f1f/AppIcon-0-0-1x_U007epad-0-11-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "中国电信",
+      "number": "10000",
+      "display": "10000",
+      "category": "通信运营商",
+      "desc": "电信宽带报修、话费与客服",
+      "keywords": "电信 宽带 话费 光猫 10000",
+      "domain": "189.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/cd/8b/a7/cd8ba720-a9b2-6d93-668d-6cf2b111372d/AppIcon-0-0-1x_U007ephone-0-1-0-sRGB-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "中国广电",
+      "number": "10099",
+      "display": "10099",
+      "category": "通信运营商",
+      "desc": "广电5G号卡与有线电视客服",
+      "keywords": "广电 5G 有线电视 10099",
+      "domain": "10099.com.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/1d/6c/c5/1d6cc501-554b-4836-bd3f-8747468cc9b1/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "国家电网供电服务",
+      "number": "95598",
+      "display": "95598",
+      "category": "水电燃气",
+      "desc": "7×24小时停电报修、电费查询与业务办理",
+      "keywords": "电费 停电 供电 国家电网 95598",
+      "domain": "sgcc.com.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/43/a3/63/43a3636e-7943-87ae-0fd3-8953c4058a9f/AppIcon-0-0-1x_U007ephone-0-6-0-sRGB-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "南方电网供电服务",
+      "number": "95598",
+      "display": "95598",
+      "category": "水电燃气",
+      "desc": "粤桂滇黔琼五省供电报修与电费查询",
+      "keywords": "南网 南方电网 电费 停电 95598",
+      "domain": "csg.cn"
+    },
+    {
+      "name": "新奥燃气",
+      "number": "95158",
+      "display": "95158",
+      "category": "水电燃气",
+      "desc": "全国统一24小时燃气报修与缴费热线",
+      "keywords": "燃气 煤气 天然气 新奥 95158",
+      "domain": "enn.cn"
+    },
+    {
+      "name": "华润燃气",
+      "number": "95777",
+      "display": "95777",
+      "category": "水电燃气",
+      "desc": "24小时天然气抢险报修与安检服务",
+      "keywords": "燃气 天然气 华润 95777",
+      "domain": "crcgas.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple71/v4/76/60/3f/76603f48-8c84-3a7a-2002-4b9d53d28c25/mzl.gvqdlzay.jpg/180x180bb.jpg"
+    },
+    {
+      "name": "中国燃气",
+      "number": "95007",
+      "display": "95007",
+      "category": "水电燃气",
+      "desc": "中燃全国统一燃气客服与抢修",
+      "keywords": "燃气 天然气 中燃 中国燃气 95007",
+      "domain": "chinagasholdings.com"
+    },
+    {
+      "name": "昆仑燃气",
+      "number": "956100",
+      "display": "956100",
+      "category": "水电燃气",
+      "desc": "中石油昆仑燃气全国统一服务热线",
+      "keywords": "燃气 天然气 昆仑 中石油 956100",
+      "domain": "cnpc.com.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/20/5b/a5/205ba50a-5bd4-5800-f776-dd225f9f27fa/AppIcon-0-0-1x_U007emarketing-0-6-0-sRGB-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "顺丰速运",
+      "number": "95338",
+      "display": "95338",
+      "category": "快递外卖",
+      "desc": "寄件查件、理赔与官方客服",
+      "keywords": "顺丰 sf 快递 寄件 95338",
+      "domain": "sf-express.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/2c/a0/0e/2ca00ea5-5293-3635-d9ff-14c94eb7d692/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "京东物流",
+      "number": "950616",
+      "display": "950616",
+      "category": "快递外卖",
+      "desc": "京东快递寄件查询与售后",
+      "keywords": "京东 快递 物流 jd 950616",
+      "domain": "jdl.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/40/d8/cb/40d8cb46-0ce5-1216-5fc8-9af6155cca8f/NewJDLAppIcon-0-0-1x_U007ephone-0-1-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "中国邮政 EMS",
+      "number": "11183",
+      "display": "11183",
+      "category": "快递外卖",
+      "desc": "邮政特快专递查件与投诉",
+      "keywords": "邮政 ems 快递 挂号信 11183",
+      "domain": "ems.com.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/0d/53/7c/0d537c08-ba26-ee3d-2de8-2415bded0eaf/AppIcon-1x_U007emarketing-0-10-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "中国邮政综合客服",
+      "number": "11185",
+      "display": "11185",
+      "category": "快递外卖",
+      "desc": "邮政包裹、报刊与普遍服务",
+      "keywords": "邮政 包裹 11185",
+      "domain": "chinapost.com.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/5e/c1/91/5ec19179-d698-2ead-922d-855c5e885fa1/AppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "中通快递",
+      "number": "95311",
+      "display": "95311",
+      "category": "快递外卖",
+      "desc": "中通官方查件、寄件与理赔",
+      "keywords": "中通 快递 zto 95311",
+      "domain": "zto.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/fa/11/35/fa113578-fee8-fcd5-2ae7-f2360d8077a9/AppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "圆通速递",
+      "number": "95554",
+      "display": "95554",
+      "category": "快递外卖",
+      "desc": "圆通官方客服与快递查询",
+      "keywords": "圆通 快递 yto 95554",
+      "domain": "yto.net.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a5/56/62/a5566277-2ade-b18d-cc1d-b08de0eec4e5/AppIcon-0-0-1x_U007emarketing-0-6-0-sRGB-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "申通快递",
+      "number": "95543",
+      "display": "95543",
+      "category": "快递外卖",
+      "desc": "申通官方客服与售后",
+      "keywords": "申通 快递 sto 95543",
+      "domain": "sto.cn"
+    },
+    {
+      "name": "韵达快递",
+      "number": "95546",
+      "display": "95546",
+      "category": "快递外卖",
+      "desc": "韵达官方查件与售后",
+      "keywords": "韵达 快递 95546",
+      "domain": "yundaex.com"
+    },
+    {
+      "name": "德邦快递",
+      "number": "95353",
+      "display": "95353",
+      "category": "快递外卖",
+      "desc": "大件快递与零担物流客服",
+      "keywords": "德邦 物流 大件 快递 95353",
+      "domain": "deppon.com"
+    },
+    {
+      "name": "极兔速递",
+      "number": "956025",
+      "display": "956025",
+      "category": "快递外卖",
+      "desc": "极兔快递官方客服",
+      "keywords": "极兔 快递 jt 956025",
+      "domain": "jtexpress.com.cn"
+    },
+    {
+      "name": "菜鸟裹裹 / 驿站",
+      "number": "9519666",
+      "display": "9519666",
+      "category": "快递外卖",
+      "desc": "菜鸟驿站取件、寄件与物流售后",
+      "keywords": "菜鸟 驿站 裹裹 快递 9519666",
+      "domain": "cainiao.com"
+    },
+    {
+      "name": "跨越速运",
+      "number": "95324",
+      "display": "95324",
+      "category": "快递外卖",
+      "desc": "企业件与限时航空物流",
+      "keywords": "跨越 速运 物流 95324",
+      "domain": "ky-express.com"
+    },
+    {
+      "name": "安能物流",
+      "number": "95344",
+      "display": "95344",
+      "category": "快递外卖",
+      "desc": "大件零担快运官方客服",
+      "keywords": "安能 物流 零担 95344",
+      "domain": "ane56.com"
+    },
+    {
+      "name": "百世快运",
+      "number": "95320",
+      "display": "95320",
+      "category": "快递外卖",
+      "desc": "百世大件快运官方客服",
+      "keywords": "百世 快运 物流 95320",
+      "domain": "800best.com"
+    },
+    {
+      "name": "美团官方客服",
+      "number": "10107888",
+      "display": "1010-7888",
+      "category": "快递外卖",
+      "desc": "美团外卖、团购、酒店消费者热线",
+      "keywords": "美团 外卖 团购 酒店 10107888",
+      "domain": "meituan.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/8d/a7/7a/8da77abf-ab16-05f2-9968-4664e0376795/AppIcon-0-0-1x_U007emarketing-0-0-0-7-0-0-sRGB-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "美团优选客服",
+      "number": "10109777",
+      "display": "1010-9777",
+      "category": "快递外卖",
+      "desc": "美团优选买菜售后热线",
+      "keywords": "美团 优选 买菜 10109777",
+      "domain": "meituan.com"
+    },
+    {
+      "name": "饿了么官方客服",
+      "number": "10105757",
+      "display": "1010-5757",
+      "category": "快递外卖",
+      "desc": "饿了么外卖订单与配送售后",
+      "keywords": "饿了么 外卖 配送 10105757",
+      "domain": "ele.me",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/36/d1/5b/36d15b4d-6d81-dfa6-101f-c1c6154ef936/AppIcon_new-0-0-1x_U007epad-0-1-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "盒马鲜生客服",
+      "number": "9510217",
+      "display": "9510217",
+      "category": "快递外卖",
+      "desc": "盒马生鲜配送与订单售后",
+      "keywords": "盒马 买菜 生鲜 9510217",
+      "domain": "freshhema.com"
+    },
+    {
+      "name": "叮咚买菜客服",
+      "number": "4000070909",
+      "display": "400-007-0909",
+      "category": "快递外卖",
+      "desc": "叮咚买菜配送与售后客服",
+      "keywords": "叮咚 买菜 生鲜",
+      "domain": "100.me"
+    },
+    {
+      "name": "山姆会员商店",
+      "number": "4006336868",
+      "display": "400-633-6868",
+      "category": "快递外卖",
+      "desc": "山姆极速达、会员卡与售后客服",
+      "keywords": "山姆 会员 超市 沃尔玛",
+      "domain": "samsclub.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/07/40/f9/0740f98b-ef88-67e2-c544-236496813727/AppIcon-1x_U007emarketing-0-5-0-85-220-0.png/180x180bb.jpg"
+    },
+    {
+      "name": "闪送客服",
+      "number": "4006126688",
+      "display": "400-612-6688",
+      "category": "快递外卖",
+      "desc": "同城一对一急送客服热线",
+      "keywords": "闪送 同城 跑腿 急送",
+      "domain": "ishansong.com"
+    },
+    {
+      "name": "货拉拉客服",
+      "number": "10103636",
+      "display": "1010-3636",
+      "category": "快递外卖",
+      "desc": "搬家拉货订单与售后客服",
+      "keywords": "货拉拉 搬家 拉货 10103636",
+      "domain": "huolala.cn"
+    },
+    {
+      "name": "中国工商银行",
+      "number": "95588",
+      "display": "95588",
+      "category": "银行信用",
+      "desc": "工行储蓄卡、信用卡与挂失",
+      "keywords": "工商 工行 icbc 银行 挂失 95588",
+      "domain": "icbc.com.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/75/c8/3a/75c83aef-1fa0-1d42-d954-b62d6ec68a10/AppIcon-0-0-1x_U007ephone-0-1-0-sRGB-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "中国建设银行",
+      "number": "95533",
+      "display": "95533",
+      "category": "银行信用",
+      "desc": "建行借记卡、信用卡与房贷客服",
+      "keywords": "建设 建行 ccb 银行 95533",
+      "domain": "ccb.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/f3/16/a2/f316a254-ac73-e7d3-bdc2-f6c34ae41592/AppIcon-0-0-1x_U007ephone-0-1-0-sRGB-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "中国农业银行",
+      "number": "95599",
+      "display": "95599",
+      "category": "银行信用",
+      "desc": "农行综合客服与信用卡服务",
+      "keywords": "农业 农行 abc 银行 95599",
+      "domain": "abchina.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/14/1f/68/141f68e4-112d-40de-0e7a-d1c188d0ce41/AppIcon-Release-1x_U007emarketing-0-6-0-sRGB-85-220-0.png/180x180bb.jpg"
+    },
+    {
+      "name": "中国银行",
+      "number": "95566",
+      "display": "95566",
+      "category": "银行信用",
+      "desc": "中行跨境汇款、外币与银行卡客服",
+      "keywords": "中行 中国银行 boc 外汇 95566",
+      "domain": "boc.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/ea/f0/0d/eaf00d78-a104-920e-6d3f-c0a1ba3854fd/AppIcon-0-0-1x_U007emarketing-0-8-0-sRGB-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "交通银行",
+      "number": "95559",
+      "display": "95559",
+      "category": "银行信用",
+      "desc": "交行综合银行服务热线",
+      "keywords": "交通 交行 银行 95559",
+      "domain": "bankcomm.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/b1/10/46/b11046dc-714e-8ed6-bce1-616269a18d79/AppIcon-0-0-1x_U007emarketing-0-8-0-sRGB-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "招商银行",
+      "number": "95555",
+      "display": "95555",
+      "category": "银行信用",
+      "desc": "招行储蓄卡、理财与客服",
+      "keywords": "招商 招行 cmb 银行 95555",
+      "domain": "cmbchina.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/e9/54/73/e954739f-d10a-2446-3a9c-a6f083f079c6/AppIcon26-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "中国邮政储蓄银行",
+      "number": "95580",
+      "display": "95580",
+      "category": "银行信用",
+      "desc": "邮储银行综合客户服务",
+      "keywords": "邮储 邮政 银行 95580",
+      "domain": "psbc.com"
+    },
+    {
+      "name": "平安银行",
+      "number": "95511",
+      "display": "95511",
+      "category": "银行信用",
+      "desc": "平安银行、车险、寿险综合热线",
+      "keywords": "平安 银行 信用卡 95511",
+      "domain": "pingan.com"
+    },
+    {
+      "name": "中国民生银行",
+      "number": "95568",
+      "display": "95568",
+      "category": "银行信用",
+      "desc": "民生银行客服热线",
+      "keywords": "民生 银行 95568",
+      "domain": "cmbc.com.cn"
+    },
+    {
+      "name": "浦发银行",
+      "number": "95528",
+      "display": "95528",
+      "category": "银行信用",
+      "desc": "浦发银行综合客服",
+      "keywords": "浦发 银行 95528",
+      "domain": "spdb.com.cn"
+    },
+    {
+      "name": "兴业银行",
+      "number": "95561",
+      "display": "95561",
+      "category": "银行信用",
+      "desc": "兴业银行综合客服",
+      "keywords": "兴业 银行 95561",
+      "domain": "cib.com.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/1a/a9/40/1aa94083-4f06-e629-886a-709637bba1c3/AppIcon-0-0-1x_U007emarketing-0-6-0-sRGB-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "中国光大银行",
+      "number": "95595",
+      "display": "95595",
+      "category": "银行信用",
+      "desc": "光大银行综合客服",
+      "keywords": "光大 银行 95595",
+      "domain": "cebbank.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/f1/16/3c/f1163ca0-4640-bdf7-bf1f-f49e68881468/AppIcon-0-0-1x_U007emarketing-0-8-0-sRGB-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "中信银行",
+      "number": "95558",
+      "display": "95558",
+      "category": "银行信用",
+      "desc": "中信银行储蓄卡与信用卡",
+      "keywords": "中信 银行 95558",
+      "domain": "citicbank.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/2b/59/46/2b59465d-ee65-3e63-d034-58b462a1df5e/AppIcon-1x_U007emarketing-0-4-0-sRGB-85-220-0.png/180x180bb.jpg"
+    },
+    {
+      "name": "广发银行",
+      "number": "95508",
+      "display": "95508",
+      "category": "银行信用",
+      "desc": "广发银行综合与信用卡客服",
+      "keywords": "广发 银行 95508",
+      "domain": "cgbchina.com.cn"
+    },
+    {
+      "name": "华夏银行",
+      "number": "95577",
+      "display": "95577",
+      "category": "银行信用",
+      "desc": "华夏银行综合客服",
+      "keywords": "华夏 银行 95577",
+      "domain": "hxb.com.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/37/1b/d5/371bd544-8a3f-18b2-a70a-6046dce1db78/AppIcon-2-0-0-1x_U007emarketing-0-6-0-sRGB-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "浙商银行",
+      "number": "95527",
+      "display": "95527",
+      "category": "银行信用",
+      "desc": "浙商银行全国客服热线",
+      "keywords": "浙商 银行 95527",
+      "domain": "czbank.com"
+    },
+    {
+      "name": "渤海银行",
+      "number": "95541",
+      "display": "95541",
+      "category": "银行信用",
+      "desc": "渤海银行客服热线",
+      "keywords": "渤海 银行 95541",
+      "domain": "cbhb.com.cn"
+    },
+    {
+      "name": "恒丰银行",
+      "number": "95395",
+      "display": "95395",
+      "category": "银行信用",
+      "desc": "恒丰银行客服热线",
+      "keywords": "恒丰 银行 95395",
+      "domain": "hfbank.com.cn"
+    },
+    {
+      "name": "北京银行",
+      "number": "95526",
+      "display": "95526",
+      "category": "银行信用",
+      "desc": "北京银行综合与信用卡服务",
+      "keywords": "北京银行 银行 95526",
+      "domain": "bankofbeijing.com.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/ca/9d/76/ca9d7692-3ce2-9ee5-04e7-01b6fc9c54ae/AppIcon-0-0-1x_U007emarketing-0-6-0-sRGB-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "上海银行",
+      "number": "95594",
+      "display": "95594",
+      "category": "银行信用",
+      "desc": "上海银行综合客户服务",
+      "keywords": "上海银行 银行 95594",
+      "domain": "bosc.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/da/82/11/da82111e-5d1a-1ca5-8d61-f193fc4739d4/AppIcon-0-0-1x_U007ephone-0-1-0-sRGB-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "江苏银行",
+      "number": "95319",
+      "display": "95319",
+      "category": "银行信用",
+      "desc": "江苏银行官方客服热线",
+      "keywords": "江苏银行 银行 95319",
+      "domain": "jsbchina.cn"
+    },
+    {
+      "name": "宁波银行",
+      "number": "95574",
+      "display": "95574",
+      "category": "银行信用",
+      "desc": "宁波银行综合客服热线",
+      "keywords": "宁波银行 银行 95574",
+      "domain": "nbcb.com.cn"
+    },
+    {
+      "name": "南京银行",
+      "number": "95302",
+      "display": "95302",
+      "category": "银行信用",
+      "desc": "南京银行综合客服热线",
+      "keywords": "南京银行 银行 95302",
+      "domain": "njcb.com.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/7f/f4/0b/7ff40bd3-a6f0-f3c3-5301-1a910d44bb53/AppIcon-0-0-1x_U007ephone-0-11-0-P3-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "杭州银行",
+      "number": "95398",
+      "display": "95398",
+      "category": "银行信用",
+      "desc": "杭州银行综合客服热线",
+      "keywords": "杭州银行 银行 95398",
+      "domain": "hzbank.com.cn"
+    },
+    {
+      "name": "微众银行",
+      "number": "95384",
+      "display": "95384",
+      "category": "银行信用",
+      "desc": "微众银行微粒贷与储蓄客服",
+      "keywords": "微众 微粒贷 腾讯 银行 95384",
+      "domain": "webank.com"
+    },
+    {
+      "name": "网商银行",
+      "number": "95188",
+      "display": "95188",
+      "category": "银行信用",
+      "desc": "网商银行经营贷与余利宝服务",
+      "keywords": "网商 阿里 银行",
+      "domain": "mybank.cn"
+    },
+    {
+      "name": "中国银联云闪付",
+      "number": "95516",
+      "display": "95516",
+      "category": "银行信用",
+      "desc": "银联卡跨行交易与云闪付客服",
+      "keywords": "银联 云闪付 刷卡 95516",
+      "domain": "unionpay.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/32/e7/aa/32e7aa14-8092-6b7c-aca9-2abd839d211a/AppIcon-0-1x_U007ephone-0-1-0-sRGB-85-220-0.png/180x180bb.jpg"
+    },
+    {
+      "name": "中国人民保险 PICC",
+      "number": "95518",
+      "display": "95518",
+      "category": "保险证券",
+      "desc": "人保车险报案、道路救援与理赔",
+      "keywords": "人保 picc 车险 报案 救援 保险 95518",
+      "domain": "picc.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/71/61/77/716177e8-8945-3664-c618-58d10eb116fb/AppIcon-0-1x_U007ephone-0-6-0-sRGB-85-220-0.png/180x180bb.jpg"
+    },
+    {
+      "name": "中国人寿",
+      "number": "95519",
+      "display": "95519",
+      "category": "保险证券",
+      "desc": "中国人寿保单查询与理赔",
+      "keywords": "国寿 人寿 保险 95519",
+      "domain": "e-chinalife.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/66/07/61/660761bb-3bd1-020f-fd87-a3c432bfc765/AppIcon-1x_U007ephone-0-1-0-sRGB-85-220-0.png/180x180bb.jpg"
+    },
+    {
+      "name": "太平洋保险",
+      "number": "95500",
+      "display": "95500",
+      "category": "保险证券",
+      "desc": "太保车险报案、救援与寿险",
+      "keywords": "太保 太平洋 车险 保险 95500",
+      "domain": "cpic.com.cn"
+    },
+    {
+      "name": "中国太平保险",
+      "number": "95589",
+      "display": "95589",
+      "category": "保险证券",
+      "desc": "太平人寿与太平财险官方热线",
+      "keywords": "太平 保险 车险 95589",
+      "domain": "cntaiping.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a2/34/f7/a234f7bf-684b-221a-6321-69e6b2b3cfb6/TptAppIcon-0-0-1x_U007ephone-0-1-0-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "新华保险",
+      "number": "95567",
+      "display": "95567",
+      "category": "保险证券",
+      "desc": "新华人寿保单查询与理赔",
+      "keywords": "新华 保险 95567",
+      "domain": "newchinalife.com"
+    },
+    {
+      "name": "泰康保险",
+      "number": "95522",
+      "display": "95522",
+      "category": "保险证券",
+      "desc": "泰康人寿与医疗险服务",
+      "keywords": "泰康 保险 95522",
+      "domain": "taikang.com"
+    },
+    {
+      "name": "阳光保险",
+      "number": "95510",
+      "display": "95510",
+      "category": "保险证券",
+      "desc": "阳光车险报案与理赔",
+      "keywords": "阳光 车险 保险 95510",
+      "domain": "sinosig.com"
+    },
+    {
+      "name": "大地保险",
+      "number": "95590",
+      "display": "95590",
+      "category": "保险证券",
+      "desc": "中国大地车险报案与道路救援",
+      "keywords": "大地 车险 保险 95590",
+      "domain": "ccic-net.com.cn"
+    },
+    {
+      "name": "众安保险",
+      "number": "95303",
+      "display": "95303",
+      "category": "保险证券",
+      "desc": "众安互联网保险与百万医疗客服",
+      "keywords": "众安 医疗险 保险 95303",
+      "domain": "zhongan.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/52/18/ab/5218ab26-b251-bac0-aa1a-65c7d0e8aa42/AppIcon-0-0-1x_U007emarketing-0-6-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "中华联合保险",
+      "number": "95585",
+      "display": "95585",
+      "category": "保险证券",
+      "desc": "中华财险车险报案与理赔",
+      "keywords": "中华 车险 保险 95585",
+      "domain": "cic.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/71/61/77/716177e8-8945-3664-c618-58d10eb116fb/AppIcon-0-1x_U007ephone-0-6-0-sRGB-85-220-0.png/180x180bb.jpg"
+    },
+    {
+      "name": "中信证券",
+      "number": "95548",
+      "display": "95548",
+      "category": "保险证券",
+      "desc": "中信证券开户、交易与理财客服",
+      "keywords": "中信证券 股票 证券 95548",
+      "domain": "cs.ecitic.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/58/0e/6b/580e6b80-390e-6207-9872-4b32d7f83e40/AppIcon-1x_U007epad-0-1-0-85-220-0.png/180x180bb.jpg"
+    },
+    {
+      "name": "华泰证券",
+      "number": "95597",
+      "display": "95597",
+      "category": "保险证券",
+      "desc": "涨乐财富通与股票交易客服",
+      "keywords": "华泰 涨乐 证券 股票 95597",
+      "domain": "htsc.com.cn"
+    },
+    {
+      "name": "国泰君安证券",
+      "number": "95521",
+      "display": "95521",
+      "category": "保险证券",
+      "desc": "君弘股票证券官方客服",
+      "keywords": "国泰君安 君弘 证券 股票 95521",
+      "domain": "gtja.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/cc/d7/14/ccd71482-6d04-dfd5-5be3-e55eb05f5bf9/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "招商证券",
+      "number": "95565",
+      "display": "95565",
+      "category": "保险证券",
+      "desc": "招商证券智远一户通客服",
+      "keywords": "招商证券 股票 证券 95565",
+      "domain": "cmschina.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/8c/9a/8d/8c9a8d7a-9847-ae26-2e19-1babe14423bd/AppIcon-1x_U007emarketing-0-9-0-85-220-0.png/180x180bb.jpg"
+    },
+    {
+      "name": "广发证券",
+      "number": "95575",
+      "display": "95575",
+      "category": "保险证券",
+      "desc": "广发证券易淘金客服",
+      "keywords": "广发证券 股票 证券 95575",
+      "domain": "gf.com.cn"
+    },
+    {
+      "name": "中国银河证券",
+      "number": "95551",
+      "display": "95551",
+      "category": "保险证券",
+      "desc": "银河证券交易与业务咨询",
+      "keywords": "银河证券 股票 证券 95551",
+      "domain": "chinastock.com.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/ec/e6/42/ece642ad-e187-6409-f49d-a8af4300552f/AppIcon-0-0-1x_U007emarketing-0-6-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "东方财富证券",
+      "number": "95357",
+      "display": "95357",
+      "category": "保险证券",
+      "desc": "东方财富、天天基金与股票客服",
+      "keywords": "东方财富 天天基金 股票 95357",
+      "domain": "eastmoney.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/96/8c/b0/968cb0c7-7924-65ae-c296-1f2852767a85/AppIcon-0-0-1x_U007epad-0-11-0-sRGB-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "同花顺客服",
+      "number": "952555",
+      "display": "952555",
+      "category": "保险证券",
+      "desc": "同花顺炒股软件与爱基金客服",
+      "keywords": "同花顺 股票 基金 952555",
+      "domain": "10jqka.com.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/a2/03/63/a20363d4-1f2c-bd66-9121-5e1401ee9255/AppIcon-0-0-1x_U007emarketing-0-6-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "铁路 12306",
+      "number": "12306",
+      "display": "12306",
+      "category": "出行航空",
+      "desc": "高铁动车订票、退改签与失物招领",
+      "keywords": "高铁 火车 铁路 订票 12306",
+      "domain": "12306.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/ad/05/62/ad056221-9f87-c034-ce27-00c21a921bf3/AppIcon-0-0-1x_U007epad-0-1-0-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "全国高速报警救援",
+      "number": "12122",
+      "display": "12122",
+      "category": "出行航空",
+      "desc": "高速公路故障拖车与事故救援",
+      "keywords": "高速 拖车 救援 抛锚 12122"
+    },
+    {
+      "name": "滴滴出行客服",
+      "number": "4000000999",
+      "display": "400-000-0999",
+      "category": "出行航空",
+      "desc": "打车订单、遗失物品与安全客服",
+      "keywords": "滴滴 打车 网约车 丢东西 4000000999",
+      "domain": "didiglobal.com"
+    },
+    {
+      "name": "高德打车客服",
+      "number": "4008100080",
+      "display": "400-810-0080",
+      "category": "出行航空",
+      "desc": "高德地图导航与聚合打车售后",
+      "keywords": "高德 地图 打车 导航",
+      "domain": "amap.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/db/ab/af/dbabaf38-596b-d2ef-af4d-102f25082729/AppIcon-0-0-1x_U007epad-0-1-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "曹操出行客服",
+      "number": "4006081222",
+      "display": "400-608-1222",
+      "category": "出行航空",
+      "desc": "曹操专车订单与失物客服",
+      "keywords": "曹操 打车 专车",
+      "domain": "caocao.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/9b/d5/7a/9bd57aa8-aa5c-bbd7-1d03-b1086a3012fd/AppIcon-0-0-1x_U007emarketing-0-6-0-sRGB-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "T3出行客服",
+      "number": "950511",
+      "display": "950511",
+      "category": "出行航空",
+      "desc": "T3网约车官方客服热线",
+      "keywords": "T3 打车 网约车 950511",
+      "domain": "t3go.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/91/ac/36/91ac369f-b4f2-a60a-b605-e49e763a14f1/AppIcon-0-0-1x_U007ephone-0-1-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "哈啰出行客服",
+      "number": "95218900",
+      "display": "95218900",
+      "category": "出行航空",
+      "desc": "哈啰单车、顺风车与电动车售后",
+      "keywords": "哈啰 单车 顺风车 95218900",
+      "domain": "hello-inc.com"
+    },
+    {
+      "name": "中国国际航空",
+      "number": "95583",
+      "display": "95583",
+      "category": "出行航空",
+      "desc": "国航机票退改签与航班动态",
+      "keywords": "国航 航空 机票 飞机 95583",
+      "domain": "airchina.com.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/ba/ba/46/baba46a8-14be-7d26-7ee2-cec7b8dc431e/Logo26-0-0-1x_U007epad-0-1-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "中国南方航空",
+      "number": "95539",
+      "display": "95539",
+      "category": "出行航空",
+      "desc": "南航机票退改与值机服务",
+      "keywords": "南航 航空 机票 95539",
+      "domain": "csair.com"
+    },
+    {
+      "name": "中国东方航空",
+      "number": "95530",
+      "display": "95530",
+      "category": "出行航空",
+      "desc": "东航机票退改与里程服务",
+      "keywords": "东航 航空 机票 95530",
+      "domain": "ceair.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/21/7b/b4/217bb4bf-0d7e-76d4-6d49-510869d1a026/AppIcon-0-0-1x_U007emarketing-0-6-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "海南航空",
+      "number": "95339",
+      "display": "95339",
+      "category": "出行航空",
+      "desc": "海航官方订票与客服",
+      "keywords": "海航 航空 机票 95339",
+      "domain": "hnair.com"
+    },
+    {
+      "name": "厦门航空",
+      "number": "95557",
+      "display": "95557",
+      "category": "出行航空",
+      "desc": "厦航官方机票与客服",
+      "keywords": "厦航 航空 机票 95557",
+      "domain": "xiamenair.com"
+    },
+    {
+      "name": "深圳航空",
+      "number": "95361",
+      "display": "95361",
+      "category": "出行航空",
+      "desc": "深航官方客服热线",
+      "keywords": "深航 航空 机票 95361",
+      "domain": "shenzhenair.com"
+    },
+    {
+      "name": "四川航空",
+      "number": "95378",
+      "display": "95378",
+      "category": "出行航空",
+      "desc": "川航官方客服热线",
+      "keywords": "川航 航空 机票 95378",
+      "domain": "sichuanair.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/47/8d/2e/478d2e6c-463b-16ee-6461-4eb7c119af63/AppIcon-1x_U007emarketing-0-6-0-85-220-0.png/180x180bb.jpg"
+    },
+    {
+      "name": "春秋航空",
+      "number": "95524",
+      "display": "95524",
+      "category": "出行航空",
+      "desc": "春秋航空机票与行李咨询",
+      "keywords": "春秋 航空 机票 95524",
+      "domain": "ch.com"
+    },
+    {
+      "name": "吉祥航空",
+      "number": "95520",
+      "display": "95520",
+      "category": "出行航空",
+      "desc": "吉祥航空机票与会员服务",
+      "keywords": "吉祥 航空 机票 95520",
+      "domain": "juneyaoair.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/8d/10/26/8d1026b1-06fd-6d51-0087-23d9110e4e5d/AppIcon-0-0-1x_U007ephone-0-1-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "山东航空",
+      "number": "95369",
+      "display": "95369",
+      "category": "出行航空",
+      "desc": "山航官方机票退改与客服",
+      "keywords": "山航 山东航空 机票 95369",
+      "domain": "sda.cn"
+    },
+    {
+      "name": "携程旅行",
+      "number": "95010",
+      "display": "95010",
+      "category": "出行航空",
+      "desc": "酒店、机票、火车票订单售后",
+      "keywords": "携程 酒店 机票 旅游 95010",
+      "domain": "ctrip.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/d3/54/fa/d354fa63-59cb-b16a-71f5-5cfe152b790d/AppIcon-0-0-1x_U007emarketing-0-5-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "去哪儿网",
+      "number": "95117",
+      "display": "95117",
+      "category": "出行航空",
+      "desc": "机票酒店预订与退改客服",
+      "keywords": "去哪儿 酒店 机票 95117",
+      "domain": "qunar.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a1/67/72/a167724f-9cc7-8dc6-974f-0f78741077bf/AppIcon-0-0-1x_U007epad-0-1-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "同程旅行",
+      "number": "95711",
+      "display": "95711",
+      "category": "出行航空",
+      "desc": "同程机票酒店与景区订单售后",
+      "keywords": "同程 旅游 机票 95711",
+      "domain": "ly.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/ba/d0/22/bad022ff-6ee5-d912-3d4f-74069c714936/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "飞猪旅行",
+      "number": "9510208",
+      "display": "9510208",
+      "category": "出行航空",
+      "desc": "飞猪机票酒店与签证售后",
+      "keywords": "飞猪 旅游 机票 酒店 9510208",
+      "domain": "fliggy.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/94/3d/e9/943de904-dfb3-d7e2-13fa-e115727f1a50/AppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "华住会酒店",
+      "number": "4008121121",
+      "display": "400-812-1121",
+      "category": "出行航空",
+      "desc": "全季、汉庭、桔子酒店预订客服",
+      "keywords": "华住 全季 汉庭 桔子 酒店",
+      "domain": "huazhu.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/f9/29/b7/f929b755-1557-1574-6109-6cc4b48e8b3e/AppIcon-0-1x_U007ephone-0-11-0-85-220-0.png/180x180bb.jpg"
+    },
+    {
+      "name": "亚朵酒店",
+      "number": "4008100088",
+      "display": "400-810-0088",
+      "category": "出行航空",
+      "desc": "亚朵酒店预订与会员服务",
+      "keywords": "亚朵 酒店 住宿",
+      "domain": "yaduo.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/58/78/a0/5878a08c-7029-db0b-12f6-b578c6562680/AppIcon-0-0-1x_U007ephone-0-1-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "锦江酒店",
+      "number": "10101666",
+      "display": "1010-1666",
+      "category": "出行航空",
+      "desc": "维也纳、7天、丽枫酒店官方热线",
+      "keywords": "锦江 维也纳 丽枫 7天 酒店",
+      "domain": "jinjiang.com"
+    },
+    {
+      "name": "首旅如家酒店",
+      "number": "4008203333",
+      "display": "400-820-3333",
+      "category": "出行航空",
+      "desc": "如家、和颐、莫泰酒店预订客服",
+      "keywords": "如家 酒店 住宿",
+      "domain": "bthhotels.com"
+    },
+    {
+      "name": "支付宝官方客服",
+      "number": "95188",
+      "display": "95188",
+      "category": "互联网电商",
+      "desc": "账户安全、转账争议与花呗借呗",
+      "keywords": "支付宝 蚂蚁 支付 95188",
+      "domain": "alipay.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/a5/31/ef/a531effa-5ccf-7165-9a9b-040765599c8e/AppIcon-0-0-1x_U007epad-0-1-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "微信支付 / 财付通",
+      "number": "95017",
+      "display": "95017",
+      "category": "互联网电商",
+      "desc": "微信支付账单、冻卡与交易申诉",
+      "keywords": "微信 腾讯 支付 财付通 95017",
+      "domain": "weixin.qq.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/f3/40/1f/f3401fb5-9ad1-23f8-4494-ab4cdf7931dc/AppIcon-0-0-1x_U007epad-0-1-0-0-sRGB-0-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "腾讯综合客服",
+      "number": "4006700700",
+      "display": "400-670-0700",
+      "category": "互联网电商",
+      "desc": "QQ、游戏、微信账号与安全专线",
+      "keywords": "腾讯 qq 游戏 账号",
+      "domain": "qq.com"
+    },
+    {
+      "name": "淘宝 / 天猫客服",
+      "number": "9510211",
+      "display": "9510211",
+      "category": "互联网电商",
+      "desc": "淘宝天猫消费者维权与订单售后",
+      "keywords": "淘宝 天猫 阿里 购物 9510211",
+      "domain": "taobao.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/ad/3a/7e/ad3a7ee2-b3c3-b25a-d3fa-4e7a38bfacea/AppIcon-0-0-1x_U007emarketing-0-10-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "闲鱼官方客服",
+      "number": "9510222",
+      "display": "9510222",
+      "category": "互联网电商",
+      "desc": "闲鱼二手交易纠纷与账号客服",
+      "keywords": "闲鱼 二手 纠纷 9510222",
+      "domain": "goofish.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/7a/a8/d9/7aa8d9a1-d2d0-4acd-9635-8dec08db4182/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "京东官方客服",
+      "number": "950618",
+      "display": "950618",
+      "category": "互联网电商",
+      "desc": "京东商城订单、退换货与白条",
+      "keywords": "京东 商城 购物 jd 950618",
+      "domain": "jd.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/d2/f1/2f/d2f12f9e-49e3-6909-6fda-7daf39620866/AppIcon-0-0-1x_U007epad-0-0-0-1-0-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "拼多多消费者客服",
+      "number": "02153395288",
+      "display": "021-5339-5288",
+      "category": "互联网电商",
+      "desc": "拼多多订单退款与纠纷处理",
+      "keywords": "拼多多 pdd 购物 退款",
+      "domain": "pinduoduo.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/eb/2a/b4/eb2ab478-e2b2-4c85-a238-47cacea5ff80/AppIcon-0-0-1x_U007emarketing-0-8-0-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "抖音综合服务热线",
+      "number": "95152",
+      "display": "95152",
+      "category": "互联网电商",
+      "desc": "抖音账号、内容与综合业务客服",
+      "keywords": "抖音 字节 短视频 95152",
+      "domain": "douyin.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/d6/10/1b/d6101b5c-1f52-3623-2514-711a1eec0c87/AppIcon-0-0-1x_U007emarketing-0-0-0-7-0-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "抖音电商客服",
+      "number": "950515",
+      "display": "950515",
+      "category": "互联网电商",
+      "desc": "抖音商城购物与直播间售后",
+      "keywords": "抖音 电商 直播 退款 950515",
+      "domain": "douyin.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/c5/9b/91/c59b91e8-9cd7-9472-8c92-da500590a336/AppIcon-0-0-1x_U007emarketing-0-7-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "抖音生活服务",
+      "number": "950525",
+      "display": "950525",
+      "category": "互联网电商",
+      "desc": "抖音团购核销与到店售后",
+      "keywords": "抖音 团购 生活服务 950525",
+      "domain": "douyin.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/d6/10/1b/d6101b5c-1f52-3623-2514-711a1eec0c87/AppIcon-0-0-1x_U007emarketing-0-0-0-7-0-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "快手官方客服",
+      "number": "4000066666",
+      "display": "400-006-6666",
+      "category": "互联网电商",
+      "desc": "快手短视频、小店与账号申诉",
+      "keywords": "快手 电商 直播 客服",
+      "domain": "kuaishou.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/4b/f6/a5/4bf6a514-8e51-2174-34c3-2fa2ec42f17a/AppIcon-0-0-1x_U007emarketing-0-8-0-sRGB-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "小红书官方客服",
+      "number": "95218999",
+      "display": "95218999",
+      "category": "互联网电商",
+      "desc": "小红书社区与商城订单售后",
+      "keywords": "小红书 电商 笔记 95218999",
+      "domain": "xiaohongshu.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/8b/ed/d6/8bedd67e-7aa5-1b70-74ef-248d0a9d8e44/AppIcon-0-0-1x_U007epad-0-1-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "哔哩哔哩 B站客服",
+      "number": "4001782233",
+      "display": "400-178-2233",
+      "category": "互联网电商",
+      "desc": "B站大会员、账号与会员购售后",
+      "keywords": "B站 哔哩哔哩 bilibili",
+      "domain": "bilibili.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/30/58/c2/3058c2ea-4962-90f6-fa61-c78e2f68d61b/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "得物 App 客服",
+      "number": "952855",
+      "display": "952855",
+      "category": "互联网电商",
+      "desc": "得物球鞋潮牌鉴别与订单售后",
+      "keywords": "得物 毒 球鞋 鉴别 952855",
+      "domain": "dewu.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/ff/3c/8c/ff3c8c82-b259-0a68-bcf3-6471f1ba00eb/AppIcon-0-0-1x_U007epad-0-1-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "唯品会客服",
+      "number": "4006789888",
+      "display": "400-678-9888",
+      "category": "互联网电商",
+      "desc": "唯品会特卖退换货与售后",
+      "keywords": "唯品会 购物 特卖",
+      "domain": "vip.com"
+    },
+    {
+      "name": "网易客服中心",
+      "number": "95163000",
+      "display": "95163000",
+      "category": "互联网电商",
+      "desc": "网易邮箱、严选与游戏客服",
+      "keywords": "网易 邮箱 游戏 云音乐 95163000",
+      "domain": "163.com"
+    },
+    {
+      "name": "美团金融客服",
+      "number": "95172",
+      "display": "95172",
+      "category": "互联网电商",
+      "desc": "美团月付、借钱与金融账单",
+      "keywords": "美团 金融 月付 95172",
+      "domain": "meituan.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/8d/a7/7a/8da77abf-ab16-05f2-9968-4664e0376795/AppIcon-0-0-1x_U007emarketing-0-0-0-7-0-0-sRGB-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "贝壳找房 / 链家",
+      "number": "10106188",
+      "display": "1010-6188",
+      "category": "互联网电商",
+      "desc": "租房买房交易服务与投诉监督",
+      "keywords": "贝壳 链家 租房 买房 房产",
+      "domain": "ke.com"
+    },
+    {
+      "name": "BOSS直聘客服",
+      "number": "4000655799",
+      "display": "400-065-5799",
+      "category": "互联网电商",
+      "desc": "求职安全举报与账号客服",
+      "keywords": "BOSS直聘 招聘 找工作",
+      "domain": "zhipin.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/5d/35/88/5d358816-dc73-9e16-4e7f-6b59cbac7ea6/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "三星中国官方客服",
+      "number": "4008105858",
+      "display": "400-810-5858",
+      "category": "手机数码",
+      "desc": "Galaxy 手机、手表、家电售后与预约维修",
+      "keywords": "三星 samsung galaxy 手机 维修 4008105858",
+      "domain": "samsung.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/74/bb/bb/74bbbb6b-44b3-ef0d-c0be-b6277acf6ed5/AppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "Apple 苹果官方支持",
+      "number": "4006668800",
+      "display": "400-666-8800",
+      "category": "手机数码",
+      "desc": "iPhone / Mac / iPad 售后与 AppleCare",
+      "keywords": "苹果 apple iphone mac ipad 4006668800",
+      "domain": "apple.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/83/80/79/8380798e-6d8b-b8e2-06c6-b9ef2133c5d2/AppIcon-0-1x_U007epad-0-0-0-1-0-0-P3-0-0-0-85-220-0.png/180x180bb.jpg"
+    },
+    {
+      "name": "华为消费者服务",
+      "number": "950800",
+      "display": "950800",
+      "category": "手机数码",
+      "desc": "7×24小时华为手机、电脑与全场景售后",
+      "keywords": "华为 huawei 手机 维修 950800",
+      "domain": "huawei.com"
+    },
+    {
+      "name": "荣耀官方客服",
+      "number": "95030",
+      "display": "95030",
+      "category": "手机数码",
+      "desc": "荣耀手机、平板与笔记本官方售后",
+      "keywords": "荣耀 honor 手机 95030",
+      "domain": "honor.com"
+    },
+    {
+      "name": "小米售后服务热线",
+      "number": "950816",
+      "display": "950816",
+      "category": "手机数码",
+      "desc": "小米手机、米家家电与生态链售后",
+      "keywords": "小米 红米 米家 售后 950816",
+      "domain": "mi.com"
+    },
+    {
+      "name": "OPPO 官方服务",
+      "number": "95018",
+      "display": "95018",
+      "category": "手机数码",
+      "desc": "OPPO / 一加手机售后与客服",
+      "keywords": "oppo 一加 手机 95018",
+      "domain": "oppo.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/78/f4/cf/78f4cf57-6a75-39e5-a6d0-0dcecccd81b1/AppIcon-0-0-1x_U007ephone-0-11-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "vivo 官方客服",
+      "number": "4006789688",
+      "display": "400-678-9688",
+      "category": "手机数码",
+      "desc": "7×24小时 vivo / iQOO 官方售后",
+      "keywords": "vivo iqoo 手机 4006789688",
+      "domain": "vivo.com.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/37/ed/35/37ed357a-de09-ebd2-8156-881fe15e6561/AppIcon-0-0-1x_U007emarketing-0-6-0-sRGB-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "联想官方服务",
+      "number": "4009908888",
+      "display": "400-990-8888",
+      "category": "手机数码",
+      "desc": "联想 / ThinkPad / 拯救者电脑售后",
+      "keywords": "联想 lenovo thinkpad 拯救者 电脑",
+      "domain": "lenovo.com.cn"
+    },
+    {
+      "name": "索尼中国客服",
+      "number": "4008109000",
+      "display": "400-810-9000",
+      "category": "手机数码",
+      "desc": "Sony 相机、电视、耳机、PS5 售后",
+      "keywords": "索尼 sony 相机 耳机 ps5 电视",
+      "domain": "sony.com.cn"
+    },
+    {
+      "name": "大疆 DJI 官方售后",
+      "number": "4007000303",
+      "display": "400-700-0303",
+      "category": "手机数码",
+      "desc": "大疆无人机、Pocket 云台维修与换新",
+      "keywords": "大疆 dji 无人机 云台 pocket",
+      "domain": "dji.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/64/37/f2/6437f28e-9c3b-281f-6000-43efe9662b37/StoreAppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "佳能中国客服",
+      "number": "4006222666",
+      "display": "400-622-2666",
+      "category": "手机数码",
+      "desc": "佳能相机、镜头与打印机售后",
+      "keywords": "佳能 canon 相机 打印机",
+      "domain": "canon.com.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/e2/c2/4f/e2c24f6c-379b-6f11-f666-b76a4da97765/AppIcon-0-0-1x_U007epad-0-11-0-sRGB-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "戴尔 Dell 客服",
+      "number": "4008868616",
+      "display": "400-886-8616",
+      "category": "手机数码",
+      "desc": "戴尔电脑与显示器官方技术支持",
+      "keywords": "戴尔 dell 电脑 显示器",
+      "domain": "dell.com"
+    },
+    {
+      "name": "惠普 HP 客服",
+      "number": "4008856616",
+      "display": "400-885-6616",
+      "category": "手机数码",
+      "desc": "惠普打印机与笔记本官方售后",
+      "keywords": "惠普 hp 打印机 电脑",
+      "domain": "hp.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/cf/0d/e2/cf0de21b-fe32-0154-7b01-ca7b8c1ba553/AppIcon-0-0-1x_U007epad-0-1-0-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "华硕 ASUS 客服",
+      "number": "4006006655",
+      "display": "400-600-6655",
+      "category": "手机数码",
+      "desc": "华硕主板、ROG 笔记本官方售后",
+      "keywords": "华硕 asus rog 笔记本 主板",
+      "domain": "asus.com.cn"
+    },
+    {
+      "name": "海尔官方服务",
+      "number": "95179",
+      "display": "95179",
+      "category": "家电家居",
+      "desc": "24小时海尔/卡萨帝冰箱洗衣机空调安装维修",
+      "keywords": "海尔 卡萨帝 冰箱 洗衣机 空调 维修 95179",
+      "domain": "haier.com"
+    },
+    {
+      "name": "美的官方客服",
+      "number": "4008899315",
+      "display": "400-889-9315",
+      "category": "家电家居",
+      "desc": "美的空调、冰箱、厨电安装与报修",
+      "keywords": "美的 空调 家电 维修 4008899315",
+      "domain": "midea.com"
+    },
+    {
+      "name": "格力官方服务",
+      "number": "95082",
+      "display": "95082",
+      "category": "家电家居",
+      "desc": "7×24小时格力空调安装、清洗与维修",
+      "keywords": "格力 空调 维修 清洗 95082",
+      "domain": "gree.com"
+    },
+    {
+      "name": "海信官方客服",
+      "number": "4006111111",
+      "display": "400-611-1111",
+      "category": "家电家居",
+      "desc": "海信电视、容声冰箱、科龙空调售后",
+      "keywords": "海信 容声 科龙 电视 冰箱",
+      "domain": "hisense.com"
+    },
+    {
+      "name": "TCL 官方客服",
+      "number": "4008123456",
+      "display": "400-812-3456",
+      "category": "家电家居",
+      "desc": "TCL 电视、雷鸟、空调洗衣机售后",
+      "keywords": "tcl 雷鸟 电视 空调",
+      "domain": "tcl.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/31/d0/7b/31d07b00-6a15-8a91-5589-4672cf929423/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "松下家电客服",
+      "number": "4008811315",
+      "display": "400-881-1315",
+      "category": "家电家居",
+      "desc": "松下洗衣机、冰箱、卫浴家电售后",
+      "keywords": "松下 panasonic 洗衣机 家电",
+      "domain": "panasonic.cn"
+    },
+    {
+      "name": "西门子家电客服",
+      "number": "4008899999",
+      "display": "400-889-9999",
+      "category": "家电家居",
+      "desc": "西门子冰箱、洗碗机、洗衣机售后",
+      "keywords": "西门子 洗碗机 冰箱 洗衣机",
+      "domain": "siemens-home.bsh-group.cn"
+    },
+    {
+      "name": "博世家电客服",
+      "number": "4008855888",
+      "display": "400-885-5888",
+      "category": "家电家居",
+      "desc": "博世厨电、洗衣机官方安装与维修",
+      "keywords": "博世 bosch 洗衣机 洗碗机",
+      "domain": "bosch-home.cn"
+    },
+    {
+      "name": "方太官方客服",
+      "number": "952315",
+      "display": "952315",
+      "category": "家电家居",
+      "desc": "方太油烟机、灶具、洗碗机售后",
+      "keywords": "方太 烟机 灶具 厨电 952315",
+      "domain": "fotile.com"
+    },
+    {
+      "name": "老板电器客服",
+      "number": "95105855",
+      "display": "95105855",
+      "category": "家电家居",
+      "desc": "老板抽油烟机、燃气灶官方售后",
+      "keywords": "老板 烟机 灶具 厨电 95105855",
+      "domain": "robam.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/17/37/27/17372759-22f1-cfb6-3a60-5ead6c9154a7/AppIcon-limited-0-0-1x_U007emarketing-0-11-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "石头科技客服",
+      "number": "4009001755",
+      "display": "400-900-1755",
+      "category": "家电家居",
+      "desc": "石头扫地机器人与洗地机售后",
+      "keywords": "石头 扫地机器人 洗地机",
+      "domain": "roborock.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/9b/66/60/9b6660a4-af7d-66e6-78ff-baceff0f102c/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "追觅科技客服",
+      "number": "4008759511",
+      "display": "400-875-9511",
+      "category": "家电家居",
+      "desc": "追觅扫地机、洗地机、吹风机售后",
+      "keywords": "追觅 扫地机 洗地机 吹风机",
+      "domain": "dreame.tech",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/53/e0/28/53e0287a-44b4-a8e2-70a7-66bae31a8d11/AppIcon-0-0-1x_U007epad-0-1-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "科沃斯官方客服",
+      "number": "4008868888",
+      "display": "400-886-8888",
+      "category": "家电家居",
+      "desc": "科沃斯地宝扫地机器人官方售后",
+      "keywords": "科沃斯 地宝 扫地机器人",
+      "domain": "ecovacs.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/dc/d7/57/dcd757c4-5bd3-97aa-f43c-a1ccc018f755/AppIcon-0-0-1x_U007emarketing-0-6-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "宜家家居 IKEA",
+      "number": "4008002345",
+      "display": "400-800-2345",
+      "category": "家电家居",
+      "desc": "宜家家具配送、安装与退换货",
+      "keywords": "宜家 ikea 家具 家居",
+      "domain": "ikea.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/4e/7d/37/4e7d37cb-dde2-2e5a-e6fe-1f9b95f028d5/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "比亚迪官方客服",
+      "number": "950858",
+      "display": "950858",
+      "category": "汽车服务",
+      "desc": "比亚迪汽车售前售后与道路救援",
+      "keywords": "比亚迪 byd 汽车 救援 950858",
+      "domain": "byd.com"
+    },
+    {
+      "name": "特斯拉 24小时热线",
+      "number": "4009100707",
+      "display": "400-910-0707",
+      "category": "汽车服务",
+      "desc": "Tesla 道路救援、充电与售后支持",
+      "keywords": "特斯拉 tesla 汽车 充电 救援 4009100707",
+      "domain": "tesla.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/61/b7/b5/61b7b5a6-3fb1-6f41-dedb-5d85cdd9eb49/ProdAppIcon-0-0-1x_U007epad-0-1-0-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "理想汽车服务热线",
+      "number": "4006860900",
+      "display": "400-686-0900",
+      "category": "汽车服务",
+      "desc": "24小时理想汽车售后与道路救援",
+      "keywords": "理想 汽车 救援 4006860900",
+      "domain": "lixiang.com"
+    },
+    {
+      "name": "蔚来汽车服务热线",
+      "number": "4009996699",
+      "display": "400-999-6699",
+      "category": "汽车服务",
+      "desc": "NIO 换电、维保与道路救援",
+      "keywords": "蔚来 nio 换电 汽车 救援 4009996699",
+      "domain": "nio.com"
+    },
+    {
+      "name": "小鹏汽车服务热线",
+      "number": "4007836688",
+      "display": "400-783-6688",
+      "category": "汽车服务",
+      "desc": "7×24小时小鹏汽车售后与救援",
+      "keywords": "小鹏 汽车 救援 4007836688",
+      "domain": "xiaopeng.com"
+    },
+    {
+      "name": "小米汽车服务热线",
+      "number": "4001826888",
+      "display": "400-182-6888",
+      "category": "汽车服务",
+      "desc": "7×24小时小米 SU7 / YU7 售后与道路救援",
+      "keywords": "小米汽车 su7 汽车 救援 4001826888",
+      "domain": "xiaomiev.com"
+    },
+    {
+      "name": "鸿蒙智行 / 问界",
+      "number": "4000086600",
+      "display": "400-008-6600",
+      "category": "汽车服务",
+      "desc": "问界/智界/享界官方客服与救援",
+      "keywords": "问界 鸿蒙智行 华为汽车 救援",
+      "domain": "hima.auto"
+    },
+    {
+      "name": "极氪官方客服",
+      "number": "4000036036",
+      "display": "400-003-6036",
+      "category": "汽车服务",
+      "desc": "极氪汽车售后、充电与道路救援",
+      "keywords": "极氪 zeekr 汽车 救援",
+      "domain": "zeekrlife.com"
+    },
+    {
+      "name": "零跑汽车客服",
+      "number": "4000081234",
+      "display": "400-008-1234",
+      "category": "汽车服务",
+      "desc": "零跑汽车官方售后与救援",
+      "keywords": "零跑 汽车 救援",
+      "domain": "leapmotor.com"
+    },
+    {
+      "name": "深蓝汽车客服",
+      "number": "951998",
+      "display": "951998",
+      "category": "汽车服务",
+      "desc": "深蓝汽车官方客服与道路救援",
+      "keywords": "深蓝 汽车 救援 951998",
+      "domain": "deepal.com.cn"
+    },
+    {
+      "name": "吉利汽车客服",
+      "number": "4008869888",
+      "display": "400-886-9888",
+      "category": "汽车服务",
+      "desc": "吉利/银河/领克官方服务热线",
+      "keywords": "吉利 银河 汽车 救援",
+      "domain": "geely.com"
+    },
+    {
+      "name": "长城 / 哈弗 / 坦克",
+      "number": "4006661990",
+      "display": "400-666-1990",
+      "category": "汽车服务",
+      "desc": "长城、哈弗、魏牌、坦克售后救援",
+      "keywords": "长城 哈弗 坦克 魏牌 汽车",
+      "domain": "gwm.com.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/00/8e/b7/008eb7c7-905a-fd14-862e-6cccf4e36826/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "奇瑞汽车客服",
+      "number": "4008838888",
+      "display": "400-883-8888",
+      "category": "汽车服务",
+      "desc": "奇瑞汽车官方售后与道路救援",
+      "keywords": "奇瑞 汽车 救援",
+      "domain": "chery.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/63/5a/6a/635a6ade-617e-a4fa-bd3e-24ae29c9c8bd/AppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "长安汽车客服",
+      "number": "951999",
+      "display": "951999",
+      "category": "汽车服务",
+      "desc": "长安汽车官方客服与道路救援",
+      "keywords": "长安 汽车 救援 951999",
+      "domain": "changan.com.cn"
+    },
+    {
+      "name": "红旗汽车客服",
+      "number": "4008171717",
+      "display": "400-817-1717",
+      "category": "汽车服务",
+      "desc": "一汽红旗24小时尊享救援与客服",
+      "keywords": "红旗 汽车 救援",
+      "domain": "hongqi.faw.cn"
+    },
+    {
+      "name": "一汽-大众客服",
+      "number": "4008171888",
+      "display": "400-817-1888",
+      "category": "汽车服务",
+      "desc": "一汽大众售后与道路救援",
+      "keywords": "大众 一汽大众 汽车 救援",
+      "domain": "vw.faw-vw.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/ed/e7/41/ede74110-6d35-b3a8-0d2c-dd1553e4eb2b/AppIcon-0-0-1x_U007ephone-0-1-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "上汽大众客服",
+      "number": "4008201111",
+      "display": "400-820-1111",
+      "category": "汽车服务",
+      "desc": "上汽大众售后与道路救援",
+      "keywords": "大众 上汽大众 汽车 救援",
+      "domain": "svw-volkswagen.com",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/7b/e7/15/7be715b1-68a7-a745-393a-5ed92e8d02d5/AppIcon-0-0-1x_U007ephone-0-1-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "一汽丰田客服",
+      "number": "4008101210",
+      "display": "400-810-1210",
+      "category": "汽车服务",
+      "desc": "一汽丰田售后与道路救援",
+      "keywords": "丰田 一汽丰田 汽车 救援",
+      "domain": "ftms.com.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/6c/04/45/6c044582-ec15-49e1-d492-424d0a63f707/AppIcon-0-0-1x_U007emarketing-0-6-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "广汽丰田客服",
+      "number": "4008308888",
+      "display": "400-830-8888",
+      "category": "汽车服务",
+      "desc": "广汽丰田售后与道路救援",
+      "keywords": "丰田 广汽丰田 汽车 救援",
+      "domain": "gac-toyota.com.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/d1/19/80/d119806a-065f-08e6-ff21-f2df289f28ce/AppIcon-0-0-1x_U007emarketing-0-6-0-P3-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "梅赛德斯-奔驰",
+      "number": "4008181188",
+      "display": "400-818-1188",
+      "category": "汽车服务",
+      "desc": "奔驰客户服务与24小时道路救援",
+      "keywords": "奔驰 benz 汽车 救援",
+      "domain": "mercedes-benz.com.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/20/47/f8/2047f8df-ce68-364b-291c-b4a64b3af471/AppIcon-0-0-1x_U007ephone-0-1-0-P3-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "宝马 BMW 中国",
+      "number": "4008006666",
+      "display": "400-800-6666",
+      "category": "汽车服务",
+      "desc": "宝马客户服务与道路救援热线",
+      "keywords": "宝马 bmw 汽车 救援",
+      "domain": "bmw.com.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/0d/e8/b8/0de8b874-1b60-9e02-ac6b-18a8ee66c020/bmwchinaappstore-0-0-1x_U007emarketing-0-8-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "奥迪 Audi 中国",
+      "number": "4008171666",
+      "display": "400-817-1666",
+      "category": "汽车服务",
+      "desc": "奥迪24小时道路救援与客服",
+      "keywords": "奥迪 audi 汽车 救援",
+      "domain": "audi.cn",
+      "logo": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/01/ef/89/01ef89b8-e52a-6444-0a9a-9f89a8397d42/AppIcon-0-0-1x_U007ephone-0-1-0-85-220.png/180x180bb.jpg"
+    },
+    {
+      "name": "沃尔沃 Volvo",
+      "number": "4006781200",
+      "display": "400-678-1200",
+      "category": "汽车服务",
+      "desc": "沃尔沃汽车售后与道路救援",
+      "keywords": "沃尔沃 volvo 汽车 救援",
+      "domain": "volvocars.com"
+    }
   ]
 }

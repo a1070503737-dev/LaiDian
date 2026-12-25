@@ -113,10 +113,17 @@ class MainActivity : AppCompatActivity() {
             updateSpamDb(manual = true)
         }
 
-        // Silent background app update + 24h DB auto-sync on launch
+        findViewById<Button>(R.id.btnThirdPartyConfig).setOnClickListener {
+            showThirdPartyConfigDialog()
+        }
+
+        // Silent background app update + 24h DB auto-sync + top real logo prewarm on launch
         checkForUpdates(manual = false)
         if (SpamDatabase.shouldAutoSync(this)) {
             updateSpamDb(manual = false)
+        }
+        uiScope.launch {
+            BrandLogoProvider.prewarmTopLogos(applicationContext, limit = 30)
         }
 
         val uiPrefs = getSharedPreferences(FloatingOverlayService.PREF_UI, MODE_PRIVATE)
@@ -245,8 +252,82 @@ class MainActivity : AppCompatActivity() {
         tvDbStatus.text = buildString {
             appendLine("• 当前库版本：v${s.version}（更新日期 ${s.updatedAt}）")
             appendLine("• 收录规模：精确号码 ${s.exactCount} 条 · 高危/营销号段 ${s.prefixCount} 条")
-            append("• 数据来源：${s.sourceLabel} · 最近同步：${s.lastSyncTime}")
+            appendLine("• 数据来源：${s.sourceLabel} · 最近同步：${s.lastSyncTime}")
+            append("• 第三方扩展：${ThirdPartyConfig.getSummaryLine(this@MainActivity)}")
         }
+    }
+
+    private fun showThirdPartyConfigDialog() {
+        val dp = resources.displayMetrics.density
+        val padH = (20 * dp).toInt()
+        val padV = (12 * dp).toInt()
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(padH, padV, padH, padV)
+        }
+
+        val swCloudLogos = MaterialSwitch(this).apply {
+            text = "联网自动获取真实公司高清 Logo"
+            isChecked = ThirdPartyConfig.isCloudLogosEnabled(this@MainActivity)
+        }
+        container.addView(swCloudLogos)
+
+        fun addLabeledField(title: String, hint: String, initial: String): EditText {
+            val tv = TextView(this).apply {
+                text = title
+                textSize = 12f
+                setPadding(0, (10 * dp).toInt(), 0, (4 * dp).toInt())
+            }
+            val et = EditText(this).apply {
+                this.hint = hint
+                setText(initial)
+                textSize = 13f
+                isSingleLine = true
+            }
+            container.addView(tv)
+            container.addView(et)
+            return et
+        }
+
+        val etSpamUrl = addLabeledField(
+            "自定义骚扰/诈骗库 URL（支持 JSON 或 号码,标签 TXT）",
+            "https://.../spam.json 或 spam.txt",
+            ThirdPartyConfig.getCustomSpamDbUrl(this)
+        )
+        val etYpUrl = addLabeledField(
+            "自定义生活黄页 URL（支持 JSON 或 号码,名称,分类 TXT）",
+            "https://.../yellow_pages.json",
+            ThirdPartyConfig.getCustomYellowPagesUrl(this)
+        )
+        val etApiUrl = addLabeledField(
+            "自定义在线查号 API（用 {number} 作为号码占位符）",
+            "https://api.example.com/query?phone={number}",
+            ThirdPartyConfig.getCustomLookupApiUrl(this)
+        )
+
+        val scroll = android.widget.ScrollView(this).apply { addView(container) }
+
+        AlertDialog.Builder(this)
+            .setTitle("第三方数据源与 API 设置")
+            .setView(scroll)
+            .setPositiveButton("保存并同步") { _, _ ->
+                ThirdPartyConfig.save(
+                    context = this,
+                    spamUrl = etSpamUrl.text.toString(),
+                    ypUrl = etYpUrl.text.toString(),
+                    apiUrl = etApiUrl.text.toString(),
+                    enableCloudLogos = swCloudLogos.isChecked
+                )
+                refreshDbStatus()
+                updateSpamDb(manual = true)
+            }
+            .setNeutralButton("清除Logo缓存") { _, _ ->
+                val count = ThirdPartyConfig.clearLogoCache(this)
+                Toast.makeText(this, "已清除 $count 个本地缓存的公司 Logo", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("取消", null)
+            .show()
     }
 
     private fun updateSpamDb(manual: Boolean) {
@@ -261,7 +342,7 @@ class MainActivity : AppCompatActivity() {
             YellowPagesRepository.updateFromCloud(this@MainActivity)
             if (manual) {
                 btnUpdateDb.isEnabled = true
-                btnUpdateDb.text = "立即更新防诈/骚扰号码库"
+                btnUpdateDb.text = "更新号码库与黄页"
             }
             if (isFinishing || isDestroyed) return@launch
 
