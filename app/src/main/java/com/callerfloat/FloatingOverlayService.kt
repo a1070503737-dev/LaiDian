@@ -31,7 +31,6 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.FrameLayout
-import android.widget.GridLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -51,17 +50,11 @@ class FloatingOverlayService : Service() {
     companion object {
         const val PREF_UI = "overlay_ui"
         const val KEY_ENABLE_OUTGOING = "enable_outgoing"
-        const val IN_CALL_PHASE_WAITING = 0
-        const val IN_CALL_PHASE_ACTIVE = 1
-        const val IN_CALL_PHASE_ENDED = 2
         private const val ACTION_SHOW = "com.callerfloat.ACTION_SHOW"
-        private const val ACTION_SHOW_INCALL = "com.callerfloat.ACTION_SHOW_INCALL"
         private const val ACTION_HIDE = "com.callerfloat.ACTION_HIDE"
         private const val EXTRA_NUMBER = "extra_number"
         private const val EXTRA_IS_TEST = "extra_is_test"
         private const val EXTRA_IS_OUTGOING = "extra_is_outgoing"
-        private const val EXTRA_INITIAL_PHASE = "extra_initial_phase"
-        private const val EXTRA_CONNECTED_BASE = "extra_connected_base"
         private const val EXTRA_DELAY_MS = "extra_delay_ms"
         private const val KEY_Y = "overlay_y"
         private const val KEY_BUBBLE_X = "bubble_x"
@@ -86,12 +79,10 @@ class FloatingOverlayService : Service() {
 
         fun show(context: Context, number: String, isTest: Boolean, isOutgoing: Boolean = false) {
             if (!Settings.canDrawOverlays(context)) return
-            // If CallerInCallService is already driving this live call, let it remain authoritative
-            if (!isTest && CallerInCallService.isManagingCall()) return
             val running = activeInstance
             if (running != null) {
                 running.handler.post {
-                    running.handleShow(number, isTest, isOutgoing, fromInCall = false)
+                    running.handleShow(number, isTest, isOutgoing)
                 }
                 return
             }
@@ -104,57 +95,6 @@ class FloatingOverlayService : Service() {
             try {
                 context.startService(intent)
             } catch (_: Exception) {
-            }
-        }
-
-        fun showFromInCall(
-            context: Context,
-            number: String,
-            isOutgoing: Boolean,
-            initialPhase: Int,
-            connectedElapsedBase: Long
-        ) {
-            if (!Settings.canDrawOverlays(context)) return
-            val running = activeInstance
-            if (running != null) {
-                running.handler.post {
-                    running.handleShow(
-                        rawNumber = number,
-                        isTest = false,
-                        isOutgoing = isOutgoing,
-                        fromInCall = true,
-                        initialPhase = initialPhase,
-                        initialConnectedBase = connectedElapsedBase
-                    )
-                }
-                return
-            }
-            val intent = Intent(context, FloatingOverlayService::class.java).apply {
-                action = ACTION_SHOW_INCALL
-                putExtra(EXTRA_NUMBER, number)
-                putExtra(EXTRA_IS_OUTGOING, isOutgoing)
-                putExtra(EXTRA_INITIAL_PHASE, initialPhase)
-                putExtra(EXTRA_CONNECTED_BASE, connectedElapsedBase)
-            }
-            try {
-                context.startService(intent)
-            } catch (_: Exception) {
-            }
-        }
-
-        fun notifyInCallState(phase: Int, connectedElapsedBase: Long) {
-            val running = activeInstance ?: return
-            running.handler.post {
-                running.onInCallStateUpdate(phase, connectedElapsedBase)
-            }
-        }
-
-        fun notifyInCallAudioChanged(isMuted: Boolean, isSpeaker: Boolean) {
-            val running = activeInstance ?: return
-            running.handler.post {
-                running.inCallMuted = isMuted
-                running.inCallSpeaker = isSpeaker
-                running.updateAudioButtonsState()
             }
         }
 
@@ -222,11 +162,6 @@ class FloatingOverlayService : Service() {
     private var callStartedElapsed: Long = 0L
     private var callConnectedAt: Long = 0L
     private var finalDurationSec: Long = -1L
-    private var managedByInCallService: Boolean = false
-    private var inCallMuted: Boolean = false
-    private var inCallSpeaker: Boolean = false
-    private var isKeypadExpanded: Boolean = false
-    private val dtmfBuffer = StringBuilder()
     private var testMuted: Boolean = false
     private var testSpeaker: Boolean = false
     private var idlePollsWithoutCall: Int = 0
@@ -272,11 +207,11 @@ class FloatingOverlayService : Service() {
             }
 
             val state = getCurrentCallState()
-            val active = state != TelephonyManager.CALL_STATE_IDLE || isCallCurrentlyActive() || CallerInCallService.isManagingCall()
+            val active = state != TelephonyManager.CALL_STATE_IDLE || isCallCurrentlyActive()
             if (active) {
                 hasSeenActiveCall = true
                 idlePollsWithoutCall = 0
-                if (!managedByInCallService && callPhase == CallPhase.WAITING) {
+                if (callPhase == CallPhase.WAITING) {
                     if (!currentIsOutgoing && state == TelephonyManager.CALL_STATE_OFFHOOK) {
                         // Incoming call: OFFHOOK means user just answered
                         transitionToActive()
@@ -321,23 +256,7 @@ class FloatingOverlayService : Service() {
                 val isTest = intent.getBooleanExtra(EXTRA_IS_TEST, false)
                 val isOutgoing = intent.getBooleanExtra(EXTRA_IS_OUTGOING, false)
                 if (number.isNotEmpty()) {
-                    handleShow(number, isTest, isOutgoing, fromInCall = false)
-                }
-            }
-            ACTION_SHOW_INCALL -> {
-                val number = intent.getStringExtra(EXTRA_NUMBER).orEmpty().trim()
-                val isOutgoing = intent.getBooleanExtra(EXTRA_IS_OUTGOING, false)
-                val initPhase = intent.getIntExtra(EXTRA_INITIAL_PHASE, IN_CALL_PHASE_WAITING)
-                val connBase = intent.getLongExtra(EXTRA_CONNECTED_BASE, 0L)
-                if (number.isNotEmpty()) {
-                    handleShow(
-                        rawNumber = number,
-                        isTest = false,
-                        isOutgoing = isOutgoing,
-                        fromInCall = true,
-                        initialPhase = initPhase,
-                        initialConnectedBase = connBase
-                    )
+                    handleShow(number, isTest, isOutgoing)
                 }
             }
             ACTION_HIDE -> {
@@ -348,46 +267,28 @@ class FloatingOverlayService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun handleShow(
-        rawNumber: String,
-        isTest: Boolean,
-        isOutgoing: Boolean,
-        fromInCall: Boolean = false,
-        initialPhase: Int = IN_CALL_PHASE_WAITING,
-        initialConnectedBase: Long = 0L
-    ) {
+    private fun handleShow(rawNumber: String, isTest: Boolean, isOutgoing: Boolean) {
         if (!Settings.canDrawOverlays(this)) return
         val clean = PhoneGeoLookup.normalizeNumber(rawNumber)
         val now = System.currentTimeMillis()
-        // Deduplicate non-InCall triggers; allow authoritative InCallService to take over cleanly
-        if (!isTest && !fromInCall && clean == lastShownNumber && (now - lastShownAt) < 2000L && overlayView != null && !callEnded) {
+        // Deduplicate if both CallScreeningService and CallStateReceiver fire within 2 seconds
+        if (!isTest && clean == lastShownNumber && (now - lastShownAt) < 2000L && overlayView != null && !callEnded) {
             return
         }
         lastShownNumber = clean
         lastShownAt = now
         currentIsTest = isTest
         currentIsOutgoing = isOutgoing
-        managedByInCallService = fromInCall
-        hasSeenActiveCall = fromInCall
+        hasSeenActiveCall = false
         callEnded = false
-        callPhase = when {
-            fromInCall && initialPhase == IN_CALL_PHASE_ACTIVE -> CallPhase.ACTIVE
-            fromInCall && initialPhase == IN_CALL_PHASE_ENDED -> CallPhase.ENDED
-            else -> CallPhase.WAITING
-        }
+        callPhase = CallPhase.WAITING
         callStartedElapsed = SystemClock.elapsedRealtime()
-        callConnectedAt = if (callPhase == CallPhase.ACTIVE) {
-            if (initialConnectedBase > 0L) initialConnectedBase else SystemClock.elapsedRealtime()
-        } else 0L
+        callConnectedAt = 0L
         finalDurationSec = -1L
-        inCallMuted = CallerInCallService.isMutedState
-        inCallSpeaker = CallerInCallService.isSpeakerState
-        isKeypadExpanded = false
-        dtmfBuffer.clear()
         testMuted = false
         testSpeaker = false
         idlePollsWithoutCall = 0
-        isUserOnCallUi = if (isTest || fromInCall) true else detectInitialOnCallUi()
+        isUserOnCallUi = if (isTest) true else detectInitialOnCallUi()
 
         handler.removeCallbacks(hideRunnable)
         handler.removeCallbacks(testActiveRunnable)
@@ -401,8 +302,6 @@ class FloatingOverlayService : Service() {
         val instant = OnlineTagLookup.lookupInstant(this, rawNumber)
         currentInfo = instant
         ensureOverlayView()
-        overlayView?.findViewById<LinearLayout>(R.id.dtmfKeypadContainer)?.visibility = View.GONE
-        overlayView?.findViewById<TextView>(R.id.tvDtmfTyped)?.text = ""
         if (isCollapsed) {
             expandFromBubble(resetTimer = false)
         } else {
@@ -413,17 +312,15 @@ class FloatingOverlayService : Service() {
         }
         renderInfo(instant, isOutgoing)
         renderCallPhase()
-        if (callPhase == CallPhase.ACTIVE) {
-            handler.postDelayed(timerTickRunnable, 1000L)
-        }
 
         if (isTest) {
             // Test preview: 3s waiting -> live counting -> 3s ended -> auto-close at 25s
             handler.postDelayed(testActiveRunnable, 3_000L)
             handler.postDelayed(testEndRunnable, 22_000L)
         } else {
-            // Start call/foreground monitoring (for InCallService, Telecom drives exact states; monitor handles foreground auto-collapse)
+            // Start multi-source call-end & answer monitoring (auto-closes 3s after hangup)
             startCallMonitoring()
+            // Generous fallback safety ceiling (10 min max) so long calls never vanish early
             handler.postDelayed(hideRunnable, 600_000L)
         }
 
@@ -440,29 +337,8 @@ class FloatingOverlayService : Service() {
         }
     }
 
-    private fun onInCallStateUpdate(phase: Int, connectedElapsedBase: Long) {
-        if (overlayView == null || currentIsTest) return
-        managedByInCallService = true
-        when (phase) {
-            IN_CALL_PHASE_WAITING -> {
-                if (callPhase != CallPhase.ACTIVE && !callEnded) {
-                    callPhase = CallPhase.WAITING
-                    renderCallPhase()
-                }
-            }
-            IN_CALL_PHASE_ACTIVE -> {
-                val base = if (connectedElapsedBase > 0L) connectedElapsedBase else SystemClock.elapsedRealtime()
-                onExactCallConnectedElapsed(base)
-            }
-            IN_CALL_PHASE_ENDED -> {
-                transitionToEnded(delayMs = 3000L, allowTest = false)
-            }
-        }
-    }
-
     private fun handleExternalCallState(state: Int) {
         if (overlayView == null || currentIsTest || callEnded) return
-        if (managedByInCallService) return // InCallService provides exact Telecom callbacks directly
         when (state) {
             TelephonyManager.CALL_STATE_RINGING -> {
                 hasSeenActiveCall = true
@@ -714,7 +590,6 @@ class FloatingOverlayService : Service() {
         val tvHint = overlayView?.findViewById<TextView>(R.id.tvOverlayHint) ?: return
         tvHint.text = when {
             currentIsTest -> "双击卡片外缩为浮窗球 · 按住可上下拖动"
-            managedByInCallService -> "纯浮窗接管模式 · 双击外部或点 — 缩为浮窗球"
             !isUserOnCallUi -> "轻点卡片返回通话 · 点卡片外缩为浮窗球"
             else -> "双击卡片外缩为浮窗球 · 按住可上下拖动"
         }
@@ -898,7 +773,7 @@ class FloatingOverlayService : Service() {
             stopSelf()
         }
 
-        // Call action buttons: Answer / Speaker / Mute / Keypad / Hang Up
+        // Call action buttons: Answer / Mute / Speaker / Hang Up
         view.findViewById<TextView>(R.id.btnActionAnswer).setOnClickListener {
             handleAnswerClick()
         }
@@ -908,13 +783,9 @@ class FloatingOverlayService : Service() {
         view.findViewById<TextView>(R.id.btnActionSpeaker).setOnClickListener {
             handleSpeakerClick()
         }
-        view.findViewById<TextView>(R.id.btnActionKeypad).setOnClickListener {
-            toggleDtmfKeypad()
-        }
         view.findViewById<TextView>(R.id.btnActionHangup).setOnClickListener {
             handleHangupClick()
         }
-        buildOverlayDtmfKeypad(view)
 
         // Expanded card: vertical dragging & persist preferred Y offset
         var cardInitialY = 0
@@ -944,7 +815,7 @@ class FloatingOverlayService : Service() {
                 MotionEvent.ACTION_UP -> {
                     if (cardMoved) {
                         prefs.edit().putInt(KEY_Y, params.y).apply()
-                    } else if (!currentIsTest && !managedByInCallService && isCallCurrentlyActive()) {
+                    } else if (!currentIsTest && isCallCurrentlyActive()) {
                         openInCallScreen()
                     }
                     true
@@ -1163,17 +1034,13 @@ class FloatingOverlayService : Service() {
     private fun updateCallActionButtons() {
         val view = overlayView ?: return
         val actionsRow = view.findViewById<LinearLayout>(R.id.callActionsRow)
-        val dtmfContainer = view.findViewById<LinearLayout>(R.id.dtmfKeypadContainer)
         val btnAnswer = view.findViewById<TextView>(R.id.btnActionAnswer)
         val btnMute = view.findViewById<TextView>(R.id.btnActionMute)
         val btnSpeaker = view.findViewById<TextView>(R.id.btnActionSpeaker)
-        val btnKeypad = view.findViewById<TextView>(R.id.btnActionKeypad)
         val btnHangup = view.findViewById<TextView>(R.id.btnActionHangup)
 
         if (callPhase == CallPhase.ENDED) {
             actionsRow.visibility = View.GONE
-            dtmfContainer.visibility = View.GONE
-            isKeypadExpanded = false
             return
         }
         actionsRow.visibility = View.VISIBLE
@@ -1185,59 +1052,9 @@ class FloatingOverlayService : Service() {
         btnMute.visibility = if (showAnswer) View.GONE else View.VISIBLE
         btnSpeaker.visibility = if (showAnswer) View.GONE else View.VISIBLE
 
-        // Show inline DTMF keypad button when InCallService is active (or during test preview after answering)
-        val showKeypad = !showAnswer && (managedByInCallService || currentIsTest)
-        btnKeypad.visibility = if (showKeypad) View.VISIBLE else View.GONE
-        if (!showKeypad) {
-            dtmfContainer.visibility = View.GONE
-            isKeypadExpanded = false
-        }
-
         btnHangup.text = if (showAnswer) "拒接" else "挂断"
         (btnHangup.background?.mutate() as? GradientDrawable)?.setColor(Color.parseColor("#DC2626"))
 
-        updateAudioButtonsState()
-    }
-
-    private fun buildOverlayDtmfKeypad(view: View) {
-        val grid = view.findViewById<GridLayout>(R.id.overlayDtmfGrid) ?: return
-        if (grid.childCount > 0) return
-        val digits = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#")
-        val dp = resources.displayMetrics.density
-        for (d in digits) {
-            val btn = TextView(this).apply {
-                text = d
-                textSize = 16f
-                setTextColor(Color.parseColor("#F8FAFC"))
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                gravity = Gravity.CENTER
-                background = GradientDrawable().apply {
-                    cornerRadius = 10f * dp
-                    setColor(Color.parseColor("#1E293B"))
-                }
-                layoutParams = GridLayout.LayoutParams().apply {
-                    width = 0
-                    height = (36 * dp).toInt()
-                    columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
-                    setMargins((3 * dp).toInt(), (3 * dp).toInt(), (3 * dp).toInt(), (3 * dp).toInt())
-                }
-                setOnClickListener {
-                    dtmfBuffer.append(d)
-                    view.findViewById<TextView>(R.id.tvDtmfTyped)?.text = dtmfBuffer.toString()
-                    if (!currentIsTest) {
-                        CallerInCallService.playDtmf(d[0])
-                    }
-                }
-            }
-            grid.addView(btn)
-        }
-    }
-
-    private fun toggleDtmfKeypad() {
-        val view = overlayView ?: return
-        val container = view.findViewById<LinearLayout>(R.id.dtmfKeypadContainer) ?: return
-        isKeypadExpanded = !isKeypadExpanded
-        container.visibility = if (isKeypadExpanded) View.VISIBLE else View.GONE
         updateAudioButtonsState()
     }
 
@@ -1245,23 +1062,18 @@ class FloatingOverlayService : Service() {
         val view = overlayView ?: return
         val btnMute = view.findViewById<TextView>(R.id.btnActionMute)
         val btnSpeaker = view.findViewById<TextView>(R.id.btnActionSpeaker)
-        val btnKeypad = view.findViewById<TextView>(R.id.btnActionKeypad)
         val am = getSystemService(AudioManager::class.java)
 
-        val isMuted = when {
-            currentIsTest -> testMuted
-            managedByInCallService -> inCallMuted
-            else -> try {
+        val isMuted = if (currentIsTest) {
+            testMuted
+        } else {
+            try {
                 am?.isMicrophoneMute == true
             } catch (_: Exception) {
                 false
             }
         }
-        val isSpeaker = when {
-            currentIsTest -> testSpeaker
-            managedByInCallService -> inCallSpeaker
-            else -> isSpeakerActive(am)
-        }
+        val isSpeaker = if (currentIsTest) testSpeaker else isSpeakerActive(am)
 
         btnMute.text = if (isMuted) "已静音" else "静音"
         btnMute.setTextColor(if (isMuted) Color.WHITE else Color.parseColor("#E2E8F0"))
@@ -1273,11 +1085,6 @@ class FloatingOverlayService : Service() {
         btnSpeaker.setTextColor(if (isSpeaker) Color.WHITE else Color.parseColor("#E2E8F0"))
         (btnSpeaker.background?.mutate() as? GradientDrawable)?.setColor(
             if (isSpeaker) Color.parseColor("#2563EB") else Color.parseColor("#243041")
-        )
-
-        btnKeypad.setTextColor(if (isKeypadExpanded) Color.WHITE else Color.parseColor("#E2E8F0"))
-        (btnKeypad.background?.mutate() as? GradientDrawable)?.setColor(
-            if (isKeypadExpanded) Color.parseColor("#2563EB") else Color.parseColor("#243041")
         )
     }
 
@@ -1298,9 +1105,6 @@ class FloatingOverlayService : Service() {
         if (currentIsTest) {
             handler.removeCallbacks(testActiveRunnable)
             transitionToActive()
-            return
-        }
-        if (managedByInCallService && CallerInCallService.answerCall()) {
             return
         }
         var ok = false
@@ -1332,9 +1136,6 @@ class FloatingOverlayService : Service() {
             transitionToEnded(delayMs = 3000L, allowTest = true)
             return
         }
-        if (managedByInCallService && CallerInCallService.hangupCall()) {
-            return
-        }
         var ok = false
         val hasPerm = ContextCompat.checkSelfPermission(
             this,
@@ -1364,9 +1165,6 @@ class FloatingOverlayService : Service() {
             updateAudioButtonsState()
             return
         }
-        if (managedByInCallService && CallerInCallService.toggleMute()) {
-            return
-        }
         // 1. Primary: trigger Samsung InCallUI's native notification mute action
         val triggeredByNotif = CallNotificationListener.triggerCallNotificationAction(
             listOf("静音", "取消静音", "麦克风", "mute", "unmute")
@@ -1390,9 +1188,6 @@ class FloatingOverlayService : Service() {
         if (currentIsTest) {
             testSpeaker = !testSpeaker
             updateAudioButtonsState()
-            return
-        }
-        if (managedByInCallService && CallerInCallService.toggleSpeaker()) {
             return
         }
         // 1. Primary: trigger Samsung InCallUI's native notification Speaker / 扬声器 / 免提 action
